@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title> Ancient Part 1</title>
+<style>
+    :root {
+        --bg-color: #121212;
+        --surface-color: #1e1e1e;
+        --primary-cyan: #369BFF;
+        --primary-blue: #2979ff;
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --border-color: #333333;
+        
+        --color-not-visited: #9e9e9e;
+        --color-not-answered: #f44336;
+        --color-answered: #4caf50;
+        --color-marked: #9c27b0;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    /* 100dvh prevents mobile browser URL bars from hiding the bottom elements */
+    body { background-color: var(--bg-color); color: var(--text-primary); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    
+    /* Views */
+    .view { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+    
+    /* Landing Page */
+    .landing-container { max-width: 800px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; }
+    .landing-container h1 { color: var(--primary-cyan); font-size: 2rem; margin-bottom: 20px; }
+    .instructions { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 10px; padding: 25px; text-align: left; margin-bottom: 30px; line-height: 1.6; }
+    .instructions h3 { color: var(--primary-cyan); margin-bottom: 15px; }
+    .instructions ul { margin-left: 20px; }
+    .start-btn { background: var(--primary-blue); color: #fff; border: none; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+    .start-btn:hover { background: #1565c0; transform: scale(1.05); }
+
+    /* Header */
+    .header { background-color: var(--surface-color); border-bottom: 2px solid var(--primary-cyan); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; z-index: 50; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .header h1 { font-size: 1.2rem; font-weight: 600; color: var(--primary-cyan); }
+    .timer-container { font-size: 1.2rem; font-weight: bold; background: #2a2a2a; padding: 5px 15px; border-radius: 5px; border: 1px solid var(--primary-blue); }
+    
+    /* Mobile Top Bar (Toggle Palette & Submit) */
+    .mobile-top-bar { display: none; width: 100%; flex-shrink: 0; z-index: 40; border-bottom: 1px solid var(--border-color); }
+    .mobile-top-bar button { flex: 1; padding: 12px; border: none; font-weight: bold; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
+    .btn-toggle-top { background: #2a2a2a; color: var(--primary-cyan); border-right: 1px solid var(--border-color) !important; }
+    .btn-submit-top { background: var(--color-answered); color: #fff; }
+
+    /* Main Layout */
+    .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+    
+    /* Quiz Left Panel */
+    .quiz-left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Question Scrolling Area */
+    .question-scroll-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 40px; }
+    .q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; font-size: 1.1rem; color: var(--primary-cyan); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+    .question-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+    .question-tamil { font-size: 1.1rem; line-height: 1.6; color: var(--primary-cyan); margin-bottom: 25px; }
+    
+    .options-list { display: flex; flex-direction: column; gap: 12px; }
+    .option-label { display: flex; align-items: center; padding: 12px 15px; background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .option-label:hover { border-color: var(--primary-cyan); background: #333; }
+    .option-label input { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary-cyan); }
+    
+    /* Pinned Action Buttons Footer */
+    .action-buttons { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 20px; background: var(--surface-color); border-top: 1px solid var(--border-color); z-index: 10; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); }
+    .btn { padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s; color: #fff; text-transform: uppercase; font-size: 0.85rem; display: flex; justify-content: center; align-items: center; text-align: center; }
+    .btn-prev { background: #424242; }
+    .btn-prev:hover { background: #616161; }
+    .btn-clear { background: #f44336; }
+    .btn-clear:hover { background: #d32f2f; }
+    .btn-mark { background: var(--color-marked); }
+    .btn-mark:hover { background: #7b1fa2; }
+    .btn-save { background: var(--primary-blue); margin-left: auto; }
+    .btn-save:hover { background: #1565c0; }
+
+    /* Palette Section */
+    .palette-section { width: 320px; background: var(--surface-color); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.3s ease; flex-shrink: 0; }
+    .palette-header { padding: 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
+    .q-bubble { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #fff; background: var(--color-not-visited); border: 2px solid transparent; }
+    .q-bubble.active { border-color: var(--primary-cyan); transform: scale(1.1); box-shadow: 0 0 8px var(--primary-cyan); }
+    
+    .status-0 { background: var(--color-not-visited); color: #000; } 
+    .status-1 { background: var(--color-not-answered); } 
+    .status-2 { background: var(--color-answered); } 
+    .status-3 { background: var(--color-marked); } 
+    .status-4 { background: var(--color-marked); position: relative; } 
+    .status-4::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; background: var(--color-answered); border-radius: 50%; border: 1px solid #fff; }
+
+    .legend { padding: 15px; font-size: 0.8rem; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+    .btn-submit-desktop { background: var(--color-answered); width: 100%; padding: 12px; }
+
+    /* Custom Modals (No native alerts) */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: var(--surface-color); padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; border: 1px solid var(--border-color); text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    .modal-content h2 { color: var(--primary-cyan); margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+    
+    /* Results View */
+    .results-container { max-width: 900px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; width: 100%; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 30px 0; }
+    .stat-box { background: #2a2a2a; padding: 20px; border-radius: 8px; border-bottom: 4px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-box.st-score { border-color: var(--primary-cyan); grid-column: span 2; }
+    .stat-box.st-correct { border-color: var(--color-answered); }
+    .stat-box.st-wrong { border-color: var(--color-not-answered); }
+    .stat-box h3 { font-size: 2.5rem; margin-bottom: 5px; }
+    .stat-box.st-score h3 { font-size: 3.5rem; color: var(--primary-cyan); }
+    
+    /* Tabbed Review Section */
+    #detailed-review-section { display: none; margin-top: 40px; }
+    .review-tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+    .tab-btn { background: #2a2a2a; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 12px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; min-width: 110px; text-align: center; transition: 0.2s; }
+    .tab-btn:hover { background: #333; }
+    .tab-btn.active { color: #fff; border-bottom: 3px solid; }
+    .tab-btn[data-tab="correct"].active { border-color: var(--color-answered); background: rgba(76, 175, 80, 0.1); }
+    .tab-btn[data-tab="wrong"].active { border-color: var(--color-not-answered); background: rgba(244, 67, 54, 0.1); }
+    .tab-btn[data-tab="unattempted"].active { border-color: var(--color-not-visited); background: rgba(158, 158, 158, 0.1); }
+    
+    .tab-content { display: none; text-align: left; }
+    .tab-content.active { display: block; }
+    
+    .review-item { padding: 20px; background: #2a2a2a; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid var(--border-color); }
+    .review-item.correct { border-left-color: var(--color-answered); }
+    .review-item.wrong { border-left-color: var(--color-not-answered); }
+    .review-item.unattempted { border-left-color: var(--color-not-visited); }
+    
+    .answer-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; margin-top: 10px; }
+    .tag-correct { background: rgba(76, 175, 80, 0.2); color: #81c784; border: 1px solid #4caf50; }
+    .tag-wrong { background: rgba(244, 67, 54, 0.2); color: #e57373; border: 1px solid #f44336; }
+    .tag-unattempted { background: rgba(158, 158, 158, 0.2); color: #e0e0e0; border: 1px solid #9e9e9e; }
+    
+    .explanation-box { margin-top: 12px; padding: 12px; background: #1e1e1e; border-radius: 5px; border-left: 3px solid var(--primary-cyan); font-size: 0.95rem; line-height: 1.5; color: #ddd; }
+
+    /* MOBILE SPECIFIC OVERRIDES */
+    @media (max-width: 768px) {
+        .mobile-top-bar { display: flex; }
+        .palette-section { position: absolute; top: 0; right: 0; height: 100%; transform: translateX(100%); z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.5); }
+        .palette-section.open { transform: translateX(0); }
+        
+        .result-grid { grid-template-columns: 1fr; }
+        .stat-box.st-score { grid-column: span 1; }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .btn-save { grid-column: span 2; margin-left: 0; padding: 15px; font-size: 1.1rem; order: 1; }
+        .btn-mark { order: 2; padding: 12px; }
+        .btn-clear { order: 3; padding: 12px; }
+        .btn-prev { grid-column: span 2; order: 4; padding: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- VIEW 1: Landing Page -->
+<div id="view-landing" class="view active">
+    <div class="landing-container">
+        <h1>Ancient Part 1</h1>
+        <div class="instructions">
+            <h3>📝 Instructions:</h3>
+            <ul>
+                <li><strong>Total Questions:</strong> 100 (Bilingual: English & Tamil).</li>
+                <li><strong>Time Allotted:</strong> 30 Minutes.</li>
+                <li><strong>Marking Scheme:</strong> +1 mark for correct answers, <strong>-0.33 marks</strong> for incorrect answers.</li>
+                <li>Questions are shuffled automatically for every attempt.</li>
+                <li>Use the Question Palette to navigate. You can Mark questions for review.</li>
+                <li>Ensure you have a stable connection. Do not refresh the page during the exam.</li>
+            </ul>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">I am ready to begin</button>
+    </div>
+</div>
+
+<!-- VIEW 2: Main Quiz -->
+<div id="view-quiz" class="view">
+    
+    <div class="header">
+        <h1> Ancient Part 1 </h1>
+        <div class="timer-container" id="timer">30:00</div>
+    </div>
+
+    <!-- Mobile Explicit Top Bar -->
+    <div class="mobile-top-bar">
+        <button class="btn-toggle-top" onclick="togglePalette()">☰ Question Palette</button>
+        <button class="btn-submit-top" onclick="showSubmitConfirm()">Submit Exam</button>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Question Panel (Scrollable content + Fixed Footer) -->
+        <div class="quiz-left-panel">
+            
+            <div class="question-scroll-area">
+                <div class="q-header">
+                    <span id="q-no">Question 1</span>
+                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Negative Marks: -0.33</span>
+                </div>
+                
+                <div class="question-text" id="q-text-en">Loading...</div>
+                <div class="question-tamil" id="q-text-ta">ஏற்றுகிறது...</div>
+                
+                <div class="options-list" id="options-container"></div>
+            </div>
+            
+            <!-- Fixed Action Buttons Footer -->
+            <div class="action-buttons">
+                <button class="btn btn-save" onclick="saveAndNext()">Save & Next ►</button>
+                <button class="btn btn-mark" onclick="markAndNext()">Mark & Next</button>
+                <button class="btn btn-clear" onclick="clearResponse()">Clear</button>
+                <button class="btn btn-prev" onclick="prevQuestion()">◄ Previous</button>
+            </div>
+            
+        </div>
+        
+        <!-- Collapsible Palette -->
+        <div class="palette-section" id="palette">
+            <div class="palette-header">
+                <span>Question Palette</span>
+                <button onclick="togglePalette()" class="btn btn-prev" style="padding: 5px; display: none;" id="close-palette-btn">X</button>
+            </div>
+            <div class="palette-grid" id="palette-grid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box status-2"></div> Answered</div>
+                <div class="legend-item"><div class="legend-box status-1"></div> Not Answered</div>
+                <div class="legend-item"><div class="legend-box status-0"></div> Not Visited</div>
+                <div class="legend-item"><div class="legend-box status-3"></div> Marked</div>
+                <div class="legend-item"><div class="legend-box status-4"></div> Ans & Marked</div>
+            </div>
+            <div style="padding: 15px;">
+                <button class="btn btn-submit btn-submit-desktop" onclick="showSubmitConfirm()">SUBMIT EXAM</button>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content">
+        <h2>Submit Exam?</h2>
+        <p>Are you sure you want to submit? You will not be able to change your answers.</p>
+        <p id="unanswered-warning" style="color: var(--color-not-answered); margin-top: 10px; font-weight: bold; display: none;"></p>
+        <div class="modal-actions">
+            <button class="btn btn-prev" onclick="closeSubmitConfirm()">No, Go Back</button>
+            <button class="btn btn-submit" style="width: auto; margin-top: 0; padding: 10px 20px;" onclick="submitExam()">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 3: Results & Review -->
+<div id="view-results" class="view">
+    <div class="results-container">
+        <h1 style="color: var(--primary-cyan); font-size: 2.2rem; margin-bottom: 20px;">Exam Submitted Successfully</h1>
+        
+        <div class="result-grid">
+            <div class="stat-box st-score">
+                <div>Final Score</div>
+                <h3 id="res-score">0.00</h3>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;" id="out-of-text">(Out of 100)</div>
+            </div>
+            <div class="stat-box st-correct">
+                <h3 id="res-correct">0</h3>
+                <div>Correct</div>
+            </div>
+            <div class="stat-box st-wrong">
+                <h3 id="res-wrong">0</h3>
+                <div>Incorrect</div>
+            </div>
+        </div>
+        
+        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 25px;">Unattempted Questions: <strong id="res-unattempted" style="color: #fff;">0</strong></p>
+        
+        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;" id="post-exam-actions">
+            <button class="btn btn-save" onclick="showDetailedReview()">View Detailed Review</button>
+            <button class="btn btn-prev" onclick="location.reload()">Restart Quiz</button>
+        </div>
+        
+        <!-- 3-Section Tabbed Review -->
+        <div id="detailed-review-section">
+            <h2 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Test Review</h2>
+            
+            <div class="review-tabs">
+                <button class="tab-btn" data-tab="correct" onclick="switchTab('correct')">Correct (<span id="tab-count-correct">0</span>)</button>
+                <button class="tab-btn" data-tab="wrong" onclick="switchTab('wrong')">Incorrect (<span id="tab-count-wrong">0</span>)</button>
+                <button class="tab-btn" data-tab="unattempted" onclick="switchTab('unattempted')">Unattempted (<span id="tab-count-unattempted">0</span>)</button>
+            </div>
+            
+            <div id="review-content-correct" class="tab-content"></div>
+            <div id="review-content-wrong" class="tab-content"></div>
+            <div id="review-content-unattempted" class="tab-content"></div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+const baseQuizData = [
+    // ================= 40 VEDIC AGE HIGH-WEIGHTAGE PYQS (Q1 - Q40) =================
+    // Block 1 (0, 1, 2, 3)
+    // 1 (a: 0)
+    {
+        qE: "Which is the oldest and largest of the four Vedas, containing 1,028 hymns (suktas) divided into 10 Mandalas?",
+        qT: "10 மண்டலங்களாகப் பிரிக்கப்பட்ட 1,028 பாடல்களைக் கொண்ட, நான்கு வேதங்களில் மிகவும் பழமையானதும் பெரியதுமான வேதம் எது?",
+        oE: ["Rig Veda", "Sama Veda", "Yajur Veda", "Atharva Veda"],
+        oT: ["ரிக் வேதம்", "சாம வேதம்", "யஜுர் வேதம்", "அதர்வண வேதம்"],
+        a: 0,
+        exp: "Rig Veda is the oldest and largest Veda, consisting of 10 Mandalas, 1,028 hymns (suktas), and about 10,600 verses."
+    },
+    // 2 (a: 1)
+    {
+        qE: "From which Upanishad—belonging to the Atharva Veda—is India's national motto 'Satyameva Jayate' taken?",
+        qT: "அதர்வண வேதத்தைச் சேர்ந்த எந்த உபநிடதத்திலிருந்து இந்தியாவின் தேசிய முழக்கமான 'சத்யமேவ ஜெயதே' எடுக்கப்பட்டது?",
+        oE: ["Katha Upanishad", "Mundaka Upanishad", "Chandogya Upanishad", "Brihadaranyaka Upanishad"],
+        oT: ["கட உபநிடதம்", "முண்டக உபநிடதம்", "சாந்தோக்ய உபநிடதம்", "பிருகதாரண்யக உபநிடதம்"],
+        a: 1,
+        exp: "'Satyameva Jayate' (Truth alone triumphs) is taken from the Mundaka Upanishad, which belongs to the Atharva Veda."
+    },
+    // 3 (a: 2)
+    {
+        qE: "Which Veda is known as the 'Book of Melodies' and is considered the foundation of Indian classical music?",
+        qT: "'இசைப் பாடல்களின் நூல்' என்று அழைக்கப்படுவதும் இந்திய பாரம்பரிய இசையின் அடித்தளமாகக் கருதப்படுவதுமான வேதம் எது?",
+        oE: ["Rig Veda", "Yajur Veda", "Sama Veda", "Atharva Veda"],
+        oT: ["ரிக் வேதம்", "யஜுர் வேதம்", "சாம வேதம்", "அதர்வண வேதம்"],
+        a: 2,
+        exp: "Sama Veda deals with melodies and chants, and its Upaveda is Gandharvaveda (music and arts)."
+    },
+    // 4 (a: 3)
+    {
+        qE: "Which Veda deals with magic spells, charms, and the treatment of diseases, and is also called 'Brahma Veda'?",
+        qT: "மந்திரங்கள், தாயத்துகள் மற்றும் நோய்களுக்கான சிகிச்சை பற்றிக் கூறும், 'பிரம்ம வேதம்' என்றும் அழைக்கப்படும் வேதம் எது?",
+        oE: ["Rig Veda", "Sama Veda", "Yajur Veda", "Atharva Veda"],
+        oT: ["ரிக் வேதம்", "சாம வேதம்", "யஜுர் வேதம்", "அதர்வண வேதம்"],
+        a: 3,
+        exp: "Atharva Veda (20 chapters, 731 suktas, 6,000 mantras) deals with charms, spells, and medicine, and contains the earliest mention of Kashi."
+    },
+
+    // Block 2 (2, 0, 3, 1)
+    // 5 (a: 2)
+    {
+        qE: "Which Veda is divided into two recensions—Shukla (White) and Krishna (Black)—and deals with rituals and sacrifices?",
+        qT: "சுக்ல (வெள்ளை) மற்றும் கிருஷ்ண (கருப்பு) என இரு பிரிவுகளாகப் பிரிக்கப்பட்டு வேள்விகள் மற்றும் சடங்குகளைப் பற்றிக் கூறும் வேதம் எது?",
+        oE: ["Rig Veda", "Sama Veda", "Yajur Veda", "Atharva Veda"],
+        oT: ["ரிக் வேதம்", "சாம வேதம்", "யஜுர் வேதம்", "அதர்வண வேதம்"],
+        a: 2,
+        exp: "Yajur Veda ('Yajus' meaning sacrifice/worship) is written in both prose and poetry and is divided into Shukla and Krishna Yajur Veda."
+    },
+    // 6 (a: 0)
+    {
+        qE: "In which Mandala of the Rig Veda is the famous Gayatri Mantra, composed by Sage Vishwamitra for Goddess Savitri, found?",
+        qT: "விஸ்வாமித்திர முனிவரால் சாவித்ரி தேவிக்காக இயற்றப்பட்ட புகழ்பெற்ற காயத்ரி மந்திரம் ரிக் வேதத்தின் எந்த மண்டலத்தில் உள்ளது?",
+        oE: ["3rd Mandala", "2nd Mandala", "7th Mandala", "10th Mandala"],
+        oT: ["3வது மண்டலம்", "2வது மண்டலம்", "7வது மண்டலம்", "10வது மண்டலம்"],
+        a: 0,
+        exp: "The Gayatri Mantra is in the 3rd Mandala, Battle of 10 Kings in the 7th Mandala, Soma in the 9th Mandala, and Purusha Sukta in the 10th Mandala."
+    },
+    // 7 (a: 3)
+    {
+        qE: "Which Mandala of the Rig Veda contains the 'Purusha Sukta', explaining the origin of the four Varnas?",
+        qT: "நான்கு வர்ணங்களின் தோற்றத்தை விளக்கும் 'புருஷ சூக்தம்' ரிக் வேதத்தின் எந்த மண்டலத்தில் இடம்பெற்றுள்ளது?",
+        oE: ["3rd Mandala", "7th Mandala", "9th Mandala", "10th Mandala"],
+        oT: ["3வது மண்டலம்", "7வது மண்டலம்", "9வது மண்டலம்", "10வது மண்டலம்"],
+        a: 3,
+        exp: "The 10th Mandala of the Rig Veda contains the Purusha Sukta."
+    },
+    // 8 (a: 1)
+    {
+        qE: "On the banks of which river was the 'Dasarajna Yuddha' (Battle of Ten Kings), won by King Sudas of the Bharata tribe, fought?",
+        qT: "பாரத பழங்குடியின மன்னர் சுதாஸ் வெற்றி பெற்ற 'பத்து அரசர்களின் போர்' (தசராஜ்ஞ யுத்தம்) எந்த ஆற்றின் கரையில் நடைபெற்றது?",
+        oE: ["Vitasta (Jhelum)", "Parushni (Ravi)", "Asikni (Chenab)", "Vipasha (Beas)"],
+        oT: ["விதஸ்தா (ஜீலம்)", "பருஷ்னி (ராவி)", "அசிக்னி (செனாப்)", "விபாஷா (பியாஸ்)"],
+        a: 1,
+        exp: "Mentioned in the 7th Mandala of Rig Veda, the Battle of Ten Kings was fought on the banks of the Parushni (Ravi) river."
+    },
+
+    // Block 3 (1, 3, 0, 2)
+    // 9 (a: 1)
+    {
+        qE: "Which Upaveda is associated with the Yajur Veda and deals with the art of warfare and archery?",
+        qT: "யஜுர் வேதத்துடன் தொடர்புடையதும் போர்க்கலை மற்றும் வில்வித்தை பற்றிக் கூறுவதுமான உபவேதம் எது?",
+        oE: ["Gandharvaveda", "Dhanurveda", "Ayurveda", "Arthashastra"],
+        oT: ["கந்தர்வவேதம்", "தனுர்வேதம்", "ஆயுர்வேதம்", "அர்த்தசாஸ்திரம்"],
+        a: 1,
+        exp: "Dhanurveda is the Upaveda of Yajur Veda dealing with warfare and archery."
+    },
+    // 10 (a: 3)
+    {
+        qE: "Which limb of the Vedas (Vedanga), composed by Yaska, deals with etymology and the explanation of complex words?",
+        qT: "யாஸ்கரால் இயற்றப்பட்டு சொற்பிறப்பியல் மற்றும் கடினமான சொற்களின் பொருளை விளக்கும் வேதாங்கம் எது?",
+        oE: ["Shiksha", "Kalpa", "Vyakarana", "Nirukta"],
+        oT: ["சிக்ஷா", "கல்பம்", "வியாகரணம்", "நிருக்தம்"],
+        a: 3,
+        exp: "There are 6 Vedangas: Shiksha (phonetics), Kalpa (ritual), Vyakarana (grammar), Nirukta (etymology), Chhanda (metre), and Jyotisha (astronomy)."
+    },
+    // 11 (a: 0)
+    {
+        qE: "The Kathopanishad (part of Krishna Yajurveda) records a famous philosophical conversation between the teenager Nachiketa and which deity?",
+        qT: "கிருஷ்ண யஜுர்வேதத்தைச் சேர்ந்த கடோபநிடதம் நசிகேதன் என்ற இளைஞனுக்கும் எந்தத் தெய்வத்திற்கும் இடையிலான உரையாடலைப் பதிவு செய்கிறது?",
+        oE: ["Lord Yama", "Lord Indra", "Lord Agni", "Lord Varuna"],
+        oT: ["எமன்", "இந்திரன்", "அக்னி", "வருணன்"],
+        a: 0,
+        exp: "Kathopanishad records the dialogue between Nachiketa and Lord Yama (God of Death)."
+    },
+    // 12 (a: 2)
+    {
+        qE: "From which Upanishad is the phrase 'Vasudhaiva Kutumbakam' (the whole world is one family) taken?",
+        qT: "'வசுதைவ குடும்பகம்' (உலகம் முழுவதும் ஒரே குடும்பம்) என்ற சொற்றொடர் எந்த உபநிடதத்திலிருந்து எடுக்கப்பட்டது?",
+        oE: ["Mundaka Upanishad", "Mandukya Upanishad", "Maha Upanishad", "Kena Upanishad"],
+        oT: ["முண்டக உபநிடதம்", "மாண்டூக்ய உபநிடதம்", "மகா உபநிடதம்", "கேன உபநிடதம்"],
+        a: 2,
+        exp: "'Vasudhaiva Kutumbakam' is taken from Chapter 6 of the Maha Upanishad."
+    },
+
+    // Block 4 (3, 2, 1, 0)
+    // 13 (a: 3)
+    {
+        qE: "How many recognized traditional styles of Vedic recitation (Pathas) are there?",
+        qT: "வேதங்களை உச்சரிப்பதற்கு அங்கீகரிக்கப்பட்ட பாரம்பரிய முறைகள் (பாதங்கள்) எத்தனை உள்ளன?",
+        oE: ["Seven", "Nine", "Ten", "Eleven"],
+        oT: ["ஏழு", "ஒன்பது", "பத்து", "பதினொன்று"],
+        a: 3,
+        exp: "There are 11 recognized Pathas of Vedic recitation, with Ghanapatha being the most complex and extensive."
+    },
+    // 14 (a: 2)
+    {
+        qE: "Which traditional method of Vedic chanting is regarded as the most complex and extensive among all recitation styles?",
+        qT: "வேத உச்சரிப்பு முறைகளில் மிகவும் சிக்கலானதாகவும் விரிவானதாகவும் கருதப்படும் பாரம்பரிய முறை எது?",
+        oE: ["Shikhapatha", "Dandapatha", "Ghanapatha", "Jatapatha"],
+        oT: ["சிகாபாதம்", "தண்டபாதம்", "கனபாதம் (Ghanapatha)", "ஜடாபாதம்"],
+        a: 2,
+        exp: "Ghanapatha chants words in a specific forward and backward sequence, making it the most complex and elaborate Vedic recitation style."
+    },
+    // 15 (a: 1)
+    {
+        qE: "Which of the following is NOT one of the three primary tones used in Vedic chanting?",
+        qT: "வேத உச்சரிப்பில் பயன்படுத்தப்படும் மூன்று முதன்மை சுரங்களில் (Tones) இடம்பெறாதது எது?",
+        oE: ["Udatta", "Mandrata", "Anudatta", "Svarita"],
+        oT: ["உதாத்தம்", "மந்திரதா", "அனுதாத்தம்", "சுவரிதம்"],
+        a: 1,
+        exp: "The three primary tones in Vedic chanting are Udatta (raised), Anudatta (lowered), and Svarita (falling)."
+    },
+    // 16 (a: 0)
+    {
+        qE: "Which ancient practice involved weighing a person against a commodity and offering the equivalent weight as donation?",
+        qT: "பண்டைய காலத்தில் ஒரு நபரின் எடைக்கு நிகரான பொருளைத் தானமாக வழங்கும் வழக்கம் எவ்வாறு அழைக்கப்பட்டது?",
+        oE: ["Tulabhara", "Gavishti", "Niyoga", "Rajasuya"],
+        oT: ["துலாபாரம்", "கவிஷ்டி", "நியோகம்", "ராஜசூயம்"],
+        a: 0,
+        exp: "Tulabhara (also called Tula-Purusha or Tuladana) is the ancient practice of donating a commodity equal to a person's weight."
+    },
+
+    // Block 5 (0, 2, 1, 3)
+    // 17 (a: 0)
+    {
+        qE: "What was used as the primary unit of money/wealth in the barter system during the Vedic period?",
+        qT: "வேத காலப் பண்டமாற்று முறையில் செல்வம் மற்றும் பணத்தின் முதன்மை அலகாகப் பயன்படுத்தப்பட்டது எது?",
+        oE: ["Cattle", "Silver coins", "Copper coins", "Iron tools"],
+        oT: ["கால்நடைகள் (பசுக்கள்)", "வெள்ளி நாணயங்கள்", "செப்பு நாணயங்கள்", "இரும்புக் கருவிகள்"],
+        a: 0,
+        exp: "Cows and cattle (considered 'Aghanya'—not to be killed) were the most valuable possession and medium of exchange in the Vedic period."
+    },
+    // 18 (a: 2)
+    {
+        qE: "Which animal was specifically mentioned as useful for ploughing swampy land during the Later Vedic period?",
+        qT: "பின் வேத காலத்தில் சதுப்பு நிலங்களை உழுவதற்குப் பயனுள்ள விலங்காகக் குறிப்பாகக் குறிப்பிடப்பட்டது எது?",
+        oE: ["Cow", "Horse", "Buffalo", "Elephant"],
+        oT: ["பசு", "குதிரை", "எருமை", "யானை"],
+        a: 2,
+        exp: "During the Later Vedic period, the buffalo was specifically noted for ploughing swampy land."
+    },
+    // 19 (a: 1)
+    {
+        qE: "In the Ashrama system of Vedic life (mentioned in Jabala Upanishad), which is the third stage of life?",
+        qT: "ஜபால உபநிடதத்தில் குறிப்பிடப்பட்டுள்ள வேத கால ஆசிரம முறையில் வாழ்க்கையின் மூன்றாவது நிலை எது?",
+        oE: ["Grihastha", "Vanaprastha", "Brahmacharya", "Sannyasa"],
+        oT: ["கிரகஸ்தம்", "வானப்பிரஸ்தம்", "பிரம்மச்சரியம்", "சன்னியாசம்"],
+        a: 1,
+        exp: "The four stages are Brahmacharya (1st), Grihastha (2nd), Vanaprastha (3rd – retired life), and Sannyasa (4th – renounced life)."
+    },
+    // 20 (a: 3)
+    {
+        qE: "From which Vedic term referring to the general people or tribes did the word 'Vaishya' originate?",
+        qT: "பொது மக்கள் அல்லது பழங்குடியினரைக் குறிக்கும் எந்த வேத காலச் சொல்லிலிருந்து 'வைசியர்' என்ற சொல் தோன்றியது?",
+        oE: ["Vidya", "Vigraha", "Kula", "Vish"],
+        oT: ["வித்யா", "விக்ரஹா", "குலம்", "விஷ் (Vish)"],
+        a: 3,
+        exp: "In Rigvedic society, 'Vish' referred to the general people/tribes, from which the Vaishya varna evolved."
+    },
+
+    // Block 6 (1, 0, 3, 2)
+    // 21 (a: 1)
+    {
+        qE: "Who is regarded as the founder of the 'Samkhya' school of Indian philosophy, the oldest of the six orthodox schools?",
+        qT: "ஆறு இந்தியத் தத்துவப் பள்ளிகளில் மிகப் பழமையான 'சாங்கியம்' தத்துவத்தை நிறுவியவர் யார்?",
+        oE: ["Jaimini", "Kapila", "Patanjali", "Gautama"],
+        oT: ["ஜைமினி", "கபிலர்", "பதஞ்சலி", "கௌதமர்"],
+        a: 1,
+        exp: "Kapila founded Samkhya, Gautama founded Nyaya, Kanada founded Vaisheshika, Patanjali founded Yoga, Jaimini founded Purva Mimamsa, and Badarayana founded Uttara Mimamsa (Vedanta)."
+    },
+    // 22 (a: 0)
+    {
+        qE: "Which inscription in Turkey mentions Vedic deities such as Indra and Varuna?",
+        qT: "இந்திரன் மற்றும் வருணன் போன்ற வேத காலத் தெய்வங்களின் பெயர்களைக் குறிப்பிடும் துருக்கி கல்வெட்டு எது?",
+        oE: ["Boghazkoi Inscription", "Behistun Inscription", "Aihole Inscription", "Junagadh Inscription"],
+        oT: ["போகஸ்கோய் கல்வெட்டு", "பெஹிஸ்துன் கல்வெட்டு", "ஐஹோளே கல்வெட்டு", "ஜூனாகத் கல்வெட்டு"],
+        a: 0,
+        exp: "The Boghazkoi Inscription in Turkey mentions Vedic gods such as Indra and Varuna."
+    },
+    // 23 (a: 3)
+    {
+        qE: "Who wrote the book 'The Arctic Home in the Vedas'?",
+        qT: "'தி ஆர்க்டிக் ஹோம் இன் தி வேதாஸ்' (The Arctic Home in the Vedas) என்ற நூலை எழுதியவர் யார்?",
+        oE: ["Swami Dayananda Saraswati", "Max Muller", "Maharishi Vyasa", "Bal Gangadhar Tilak"],
+        oT: ["சுவாமி தயானந்த சரஸ்வதி", "மாக்ஸ் முல்லர்", "மகரிஷி வியாசர்", "பால கங்காதர திலகர்"],
+        a: 3,
+        exp: "Bal Gangadhar Tilak wrote 'The Arctic Home in the Vedas'."
+    },
+    // 24 (a: 2)
+    {
+        qE: "What were the priests who recited the Rig Veda, Sama Veda, and Yajur Veda called respectively?",
+        qT: "ரிக் வேதம், சாம வேதம் மற்றும் யஜுர் வேதம் ஆகியவற்றை ஓதிய புரோகிதர்கள் முறையே எவ்வாறு அழைக்கப்பட்டனர்?",
+        oE: ["Adhvaryu, Hotri, and Udgatri", "Udgatri, Adhvaryu, and Hotri", "Hotri, Udgatri, and Adhvaryu", "Brahmana, Hotri, and Adhvaryu"],
+        oT: ["அத்வர்யு, ஹோத்ரி மற்றும் உத்காத்ரி", "உத்காத்ரி, அத்வர்யு மற்றும் ஹோத்ரி", "ஹோத்ரி, உத்காத்ரி மற்றும் அத்வர்யு", "பிராமணர், ஹோத்ரி மற்றும் அத்வர்யு"],
+        a: 2,
+        exp: "Rig Veda was recited by Hotri, Sama Veda by Udgatri, Yajur Veda by Adhvaryu, and Atharva Veda by Brahmanas."
+    },
+
+    // Block 7 (3, 1, 2, 0)
+    // 25 (a: 3)
+    {
+        qE: "Which Vedic assembly disappeared during the Later Vedic period?",
+        qT: "பின் வேத காலத்தில் மறைந்துபோன வேத காலச் சபை எது?",
+        oE: ["Sabha", "Samiti", "Gana", "Vidhata"],
+        oT: ["சபை", "சமிதி", "கணா", "விதாதா"],
+        a: 3,
+        exp: "During the Later Vedic period, Vidhata disappeared and women's participation in Sabha was discontinued."
+    },
+    // 26 (a: 1)
+    {
+        qE: "In Vedic literature, what were rice, wheat, and barley called respectively?",
+        qT: "வேத இலக்கியங்களில் நெல், கோதுமை மற்றும் பார்லி ஆகியவை முறையே எவ்வாறு அழைக்கப்பட்டன?",
+        oE: ["Yava, Vrihi, and Godhuma", "Vrihi, Godhuma, and Yava", "Godhuma, Yava, and Vrihi", "Dhanya, Yava, and Vrihi"],
+        oT: ["யவா, விரிஹி மற்றும் கோதுமா", "விரிஹி, கோதுமா மற்றும் யவா", "கோதுமா, யவா மற்றும் விரிஹி", "தான்யா, யவா மற்றும் விரிஹி"],
+        a: 1,
+        exp: "In Vedic texts, Vrihi = rice, Godhuma = wheat, and Yava = barley."
+    },
+    // 27 (a: 2)
+    {
+        qE: "Which political Yajna was performed specifically for territorial expansion?",
+        qT: "பிரதேச விரிவாக்கத்திற்காகப் பிரத்யேகமாக நடத்தப்பட்ட அரசியல் வேள்வி எது?",
+        oE: ["Rajasuya Yajna", "Vajapeya Yajna", "Ashwamedha Yajna", "Agnishtoma Yajna"],
+        oT: ["ராஜசூய யாகம்", "வாஜபேய யாகம்", "அஸ்வமேத யாகம்", "அக்னிஷ்டோம யாகம்"],
+        a: 2,
+        exp: "Rajasuya was for coronation, Vajapeya was the 'Drink of Strength', and Ashwamedha was for territorial expansion."
+    },
+    // 28 (a: 0)
+    {
+        qE: "Which type of pottery is characteristically associated with the Later Vedic period?",
+        qT: "பின் வேத காலத்துடன் சிறப்பியல்பாகத் தொடர்புடைய மட்பாண்டம் எது?",
+        oE: ["Painted Grey Ware", "Early Harappan Red Ware", "Cord Impressed Pottery", "Northern Black Polished Ware"],
+        oT: ["வண்ணம் தீட்டப்பட்ட சாம்பல் மட்பாண்டம்", "தொடக்க ஹரப்பா சிவப்பு மட்பாண்டம்", "கயிறு பதித்த மட்பாண்டம்", "வடக்கு கருப்பு மெருகூட்டப்பட்ட மட்பாண்டம்"],
+        a: 0,
+        exp: "Painted Grey Ware (PGW) is the characteristic pottery of the Later Vedic Age."
+    },
+
+    // Block 8 (2, 3, 0, 1)
+    // 29 (a: 2)
+    {
+        qE: "In the Rig Veda, how many times is the River Ganga mentioned, compared to the River Yamuna?",
+        qT: "ரிக் வேதத்தில் யமுனை ஆறு மூன்று முறை குறிப்பிடப்பட்டுள்ள நிலையில், கங்கை ஆறு எத்தனை முறை குறிப்பிடப்பட்டுள்ளது?",
+        oE: ["Fifty times", "Ten times", "Only one time", "Five times"],
+        oT: ["ஐம்பது முறை", "பத்து முறை", "ஒரு முறை மட்டுமே", "ஐந்து முறை"],
+        a: 2,
+        exp: "In the Rig Veda, Ganga is mentioned only once, Yamuna 3 times, and Saraswati more than 50 times."
+    },
+    // 30 (a: 3)
+    {
+        qE: "Which of the eight types of Vedic marriages was a love marriage?",
+        qT: "எட்டு வகையான வேத காலத் திருமணங்களில் காதல் திருமணம் எவ்வாறு அழைக்கப்பட்டது?",
+        oE: ["Brahma Vivah", "Arsha Vivah", "Asura Vivah", "Gandharva Vivah"],
+        oT: ["பிரம்ம விவாகம்", "ஆர்ஷ விவாகம்", "அசுர விவாகம்", "கந்தர்வ விவாகம்"],
+        a: 3,
+        exp: "Gandharva Vivah was a love marriage; Prajapati was without dowry, Asura by purchase, and Rakshasa by abduction."
+    },
+    // 31 (a: 0)
+    {
+        qE: "Which Vedic god—earlier the god of cattle—came to be regarded as the God of Shudras during the Later Vedic period?",
+        qT: "முன்னர் கால்நடைகளின் கடவுளாக இருந்த எந்த வேத காலத் தெய்வம் பின் வேத காலத்தில் சூத்திரர்களின் கடவுளாகக் கருதப்பட்டது?",
+        oE: ["Pushan", "Indra", "Agni", "Varuna"],
+        oT: ["பூஷன்", "இந்திரன்", "அக்னி", "வருணன்"],
+        a: 0,
+        exp: "Pushan (god of cattle) came to be regarded as the God of Shudras in the Later Vedic period, while Prajapati became the Creator of the Universe."
+    },
+    // 32 (a: 1)
+    {
+        qE: "In Vedic texts, what were the hostile non-Aryan indigenous inhabitants who did not follow the Vedic system called?",
+        qT: "வேத முறையைப் பின்பற்றாத, ஆரியரல்லாத பூர்வீக மக்கள் வேத நூல்களில் எவ்வாறு அழைக்கப்பட்டனர்?",
+        oE: ["Aryans", "Dasyus", "Gramanis", "Yajamanas"],
+        oT: ["ஆரியர்கள்", "தஸ்யுக்கள்", "கிராமணிகள்", "யஜமானர்கள்"],
+        a: 1,
+        exp: "In Vedic texts, Dasyus were the hostile non-Aryan people contrasted with the Aryans."
+    },
+
+    // Block 9 (0, 3, 2, 1)
+    // 33 (a: 0)
+    {
+        qE: "Which ancient name in the Rig Veda corresponds to the modern Chenab River?",
+        qT: "ரிக் வேதத்தில் உள்ள எந்தப் பழைய பெயர் இன்றைய செனாப் நதியைக் குறிக்கிறது?",
+        oE: ["Asikni", "Vitasta", "Shutudri", "Sadanira"],
+        oT: ["அசிக்னி", "விதஸ்தா", "சுதுத்ரி", "சதானிரா"],
+        a: 0,
+        exp: "Asikni = Chenab, Vitasta = Jhelum, Parushni = Ravi, Vipasha = Beas, Shutudri = Sutlej, Sadanira = Gandak."
+    },
+    // 34 (a: 3)
+    {
+        qE: "According to Indian philosophy (Panchabhoota), how many basic elements is every material object made of?",
+        qT: "இந்தியத் தத்துவத்தின்படி (பஞ்சபூதங்கள்) ஒவ்வொரு பொருளும் எத்தனை அடிப்படைக் கூறுகளால் ஆனது?",
+        oE: ["2", "3", "4", "5"],
+        oT: ["2", "3", "4", "5"],
+        a: 3,
+        exp: "Panchabhoota consists of 5 basic elements: sky, air, fire, water, and earth."
+    },
+    // 35 (a: 2)
+    {
+        qE: "In the Vedic period, what was the main (chief) social unit of the Aryans?",
+        qT: "வேத காலத்தில் ஆரியர்களின் முதன்மைச் சமூக அலகு எது?",
+        oE: ["Rajan", "Parishad", "Jana", "Grama"],
+        oT: ["ராஜன்", "பரிஷத்", "ஜனா (Jana)", "கிராமம்"],
+        a: 2,
+        exp: "Jana (tribe) was the chief social unit of the Aryans."
+    },
+    // 36 (a: 1)
+    {
+        qE: "Which Brahmana texts are associated with the Rig Veda and Sama Veda respectively?",
+        qT: "ரிக் வேதம் மற்றும் சாம வேதம் ஆகியவற்றுடன் தொடர்புடைய பிராமண நூல்கள் முறையே எவை?",
+        oE: ["Shatapatha and Aitareya", "Aitareya and Panchavimsha", "Panchavimsha and Gopatha", "Taittiriya and Kaushitaki"],
+        oT: ["சதபத மற்றும் ஐதரேய", "ஐதரேய மற்றும் பஞ்சவிம்ச", "பஞ்சவிம்ச மற்றும் கோபத", "தைத்திரீய மற்றும் கௌஷீதகி"],
+        a: 1,
+        exp: "Aitareya Brahmana belongs to the Rig Veda, and Panchavimsha (and Shadvimsha) Brahmana belongs to the Sama Veda."
+    },
+
+    // Block 10 (1, 2, 0, 3) - 4 Vedic Statement/Analytical PYQs
+    // 37 (a: 1)
+    {
+        qE: "Consider the following statements about the Vedas:\n1. The Vedas are called Shruti ('what is heard') and Apaurusheya ('not created by man').\n2. Only the Rig Veda was compiled during the Early Vedic Age, while the other three Vedas were compiled in the Later Vedic Age.",
+        qT: "வேதங்கள் குறித்த பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. வேதங்கள் ஸ்ருதி ('கேட்கப்பட்டது') மற்றும் அபௌருஷேயம் ('மனிதனால் உருவாக்கப்படாதது') என்று அழைக்கப்படுகின்றன.\n2. முன் வேத காலத்தில் ரிக் வேதம் மட்டுமே தொகுக்கப்பட்டது, மற்ற மூன்று வேதங்கள் பின் வேத காலத்தில் தொகுக்கப்பட்டன.",
+        oE: ["Only 1", "Both 1 and 2", "Only 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "1 மற்றும் 2 இரண்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Both statements are correct."
+    },
+    // 38 (a: 2)
+    {
+        qE: "Consider the following statements about Rigvedic deities:\n1. Agni was worshipped as the fire god and intermediary between humans and gods.\n2. Usha was worshipped as the goddess of dawn.",
+        qT: "ரிக் வேதத் தெய்வங்கள் குறித்த பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அக்னி நெருப்புக் கடவுளாகவும் மனிதர்களுக்கும் கடவுளுக்கும் இடையிலான தூதுவராகவும் வழிபடப்பட்டார்.\n2. உஷா விடியற்காலையின் தெய்வமாக வழிபடப்பட்டார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 39 (a: 0)
+    {
+        qE: "Consider the following statements regarding the Early and Later Vedic periods:\n1. In the Early Vedic period, the Varna system was based on profession and was not hereditary.\n2. In the Early Vedic period, idol worship was widely practised.",
+        qT: "முன் மற்றும் பின் வேத காலங்கள் குறித்த பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. முன் வேத காலத்தில் வர்ண முறை தொழிலை அடிப்படையாகக் கொண்டிருந்தது மற்றும் பரம்பரையாக இல்லை.\n2. முன் வேத காலத்தில் உருவ வழிபாடு பரவலாகப் பின்பற்றப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because there was no idol worship in the Early Vedic period; idol worship started in the Later Vedic period."
+    },
+    // 40 (a: 3)
+    {
+        qE: "Consider the following statements:\n1. The Vedic time period in India lasted from 3000 BC to 2600 BC.\n2. There are seven Vedangas in total.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியாவில் வேத காலம் கி.மு. 3000 முதல் கி.மு. 2600 வரை நீடித்தது.\n2. மொத்தம் ஏழு வேதாங்கங்கள் உள்ளன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. The Vedic period lasted from 1500 BC to 600/500 BC, and there are six Vedangas."
+    },
+
+    // ================= 30 STONE AGE HIGH-WEIGHTAGE PYQS (Q41 - Q70) =================
+    // Block 11 (2, 0, 1, 3)
+    // 41 (a: 2)
+    {
+        qE: "The Acheulian cultural tradition (Lower Palaeolithic) is primarily identified with which types of symmetrical stone tools?",
+        qT: "அச்சூலியன் பண்பாட்டு மரபு (கீழ் பழங்கற்காலம்) முதன்மையாக எந்த வகை சமச்சீரான கற்கருவிகளால் அடையாளம் காணப்படுகிறது?",
+        oE: ["Blades and borers", "Microliths and scrapers", "Cleavers and hand-axes", "Chisels and adzes"],
+        oT: ["கத்திகள் மற்றும் துளைப்பான்கள்", "நுண்கற்கருவிகள் மற்றும் சுரண்டிகள்", "வெட்டுக்கத்திகள் மற்றும் கைக்கோடாரிகள்", "உளிகள் மற்றும் வாய்ச்சிகள்"],
+        a: 2,
+        exp: "The Acheulian tradition features bifacial symmetrical stone tools like hand-axes and cleavers."
+    },
+    // 42 (a: 0)
+    {
+        qE: "Microliths—tiny stone tools stuck onto bone or wood handles to make saws and sickles—were characteristic of which age?",
+        qT: "அரிவாள்கள் மற்றும் ரம்பங்கள் செய்ய எலும்பு அல்லது மரக் கைப்பிடிகளில் பொருத்தப்பட்ட நுண்கற்கருவிகள் (Microliths) எந்தக் காலத்தின் சிறப்பியல்பு?",
+        oE: ["Mesolithic age", "Palaeolithic age", "Neolithic age", "Chalcolithic age"],
+        oT: ["இடைக்கற்காலம்", "பழங்கற்காலம்", "புதிய கற்காலம்", "செம்புக்கற்காலம்"],
+        a: 0,
+        exp: "Microliths were prevalent during the Mesolithic age (Middle Stone Age)."
+    },
+    // 43 (a: 1)
+    {
+        qE: "Which of the following was NOT a reason for Palaeolithic hunter-gatherers to move from place to place?",
+        qT: "பழங்கற்கால வேட்டையாடுபவர்கள் மற்றும் உணவு சேகரிப்பாளர்கள் ஓரிடத்திலிருந்து மற்றொரு இடத்திற்கு இடம்பெயர்வதற்குக் காரணமாக இல்லாதது எது?",
+        oE: ["Resource exhaustion", "Failure of crops", "Movement of prey animals", "Seasonal changes"],
+        oT: ["வளங்கள் தீர்ந்துபோதல்", "பயிர்கள் பொய்த்துப்போதல்", "இரை விலங்குகளின் இடப்பெயர்ச்சி", "பருவகால மாற்றங்கள்"],
+        a: 1,
+        exp: "Palaeolithic people did not practise agriculture, so failure of crops was not a reason for their movement."
+    },
+    // 44 (a: 3)
+    {
+        qE: "Bori, considered one of the earliest Lower Palaeolithic sites in India (dating back around 1.38 million years), is located in which state?",
+        qT: "சுமார் 1.38 மில்லியன் ஆண்டுகளுக்கு முந்தைய கீழ் பழங்கற்காலத் தளமான போரி (Bori) எந்த மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Gujarat", "Arunachal Pradesh", "Tamil Nadu", "Maharashtra"],
+        oT: ["குஜராத்", "அருணாச்சலப் பிரதேசம்", "தமிழ்நாடு", "மகாராஷ்டிரா"],
+        a: 3,
+        exp: "Bori is a Lower Palaeolithic site located near Pune in Maharashtra."
+    },
+
+    // Block 12 (3, 0, 2, 1)
+    // 45 (a: 3)
+    {
+        qE: "In which year were the prehistoric rock shelters of Bhimbetka (Madhya Pradesh) declared a UNESCO World Heritage Site?",
+        qT: "மத்தியப் பிரதேசத்தின் பிம்பேட்கா பாறை வாழிடங்கள் எந்த ஆண்டு யுனெஸ்கோ உலகப் பாரம்பரியத் தளமாக அறிவிக்கப்பட்டன?",
+        oE: ["1957", "1983", "1993", "2003"],
+        oT: ["1957", "1983", "1993", "2003"],
+        a: 3,
+        exp: "Discovered by V. S. Wakankar in 1957–58 in Raisen district, MP, Bhimbetka was declared a UNESCO World Heritage Site in 2003."
+    },
+    // 46 (a: 0)
+    {
+        qE: "Approximately how old are the caves of Bhimbetka considered to be?",
+        qT: "பிம்பேட்கா குகைகள் சுமார் எத்தனை ஆண்டுகள் பழமையானதாகக் கருதப்படுகின்றன?",
+        oE: ["30,000 years", "5,000 years", "1,000 years", "300 years"],
+        oT: ["30,000 ஆண்டுகள்", "5,000 ஆண்டுகள்", "1,000 ஆண்டுகள்", "300 ஆண்டுகள்"],
+        a: 0,
+        exp: "The caves of Bhimbetka are considered to be approximately 30,000 years old, while the paintings seem to be around 12,000 years old."
+    },
+    // 47 (a: 2)
+    {
+        qE: "What material were the first wheels (invented around 3500 BC in Mesopotamia) made of?",
+        qT: "கி.மு. 3500 அளவில் மெசபடோமியாவில் கண்டுபிடிக்கப்பட்ட முதல் சக்கரங்கள் எந்தப் பொருளால் செய்யப்பட்டன?",
+        oE: ["Rubber", "Iron", "Wood", "Glass"],
+        oT: ["ரப்பர்", "இரும்பு", "மரம்", "கண்ணாடி"],
+        a: 2,
+        exp: "The first wheels were made of wood by connecting wooden planks during the Sumerian civilization around 3500 BC."
+    },
+    // 48 (a: 1)
+    {
+        qE: "In which state is the Neolithic site and petroglyph complex of Kupgal located?",
+        qT: "புதிய கற்காலத் தளமான குப்கல் (Kupgal) எந்த மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Kerala", "Karnataka", "Andhra Pradesh", "Telangana"],
+        oT: ["கேரளா", "கர்நாடகா", "ஆந்திரப் பிரதேசம்", "தெலங்கானா"],
+        a: 1,
+        exp: "Kupgal is located in the Bellary district of Karnataka, part of the Sanganakallu–Kupgal complex."
+    },
+
+    // Block 13 (0, 1, 3, 2)
+    // 49 (a: 0)
+    {
+        qE: "Which Neolithic site in Karnataka yielded the remains of three species of deer (Barasingha, Gazelle, and Spotted Deer)?",
+        qT: "மூன்று வகையான மான்களின் (பாராசிங்கா, கெஸல் மற்றும் புள்ளிமான்) எச்சங்கள் கிடைத்த கர்நாடகாவின் புதிய கற்காலத் தளம் எது?",
+        oE: ["Kodekal", "Patne", "Bhimbetka", "Didwana"],
+        oT: ["கோடேகல்", "பட்னே", "பிம்பேட்கா", "தித்வானா"],
+        a: 0,
+        exp: "Kodekal in Karnataka yielded remains of three deer species, highlighting Neolithic hunting and domestication."
+    },
+    // 50 (a: 1)
+    {
+        qE: "Which of the following sites is better known as a Chalcolithic site rather than a Neolithic site?",
+        qT: "பின்வருவனவற்றில் புதிய கற்காலத் தளத்தை விடச் செம்புக்கற்காலத் தளமாக நன்கு அறியப்படும் தளம் எது?",
+        oE: ["Utnur", "Kayatha", "Burzahom", "Mehrgarh"],
+        oT: ["உத்னூர்", "கயாதா", "புர்சாஹோம்", "மெஹர்கர்"],
+        a: 1,
+        exp: "Kayatha (Madhya Pradesh) is a prominent Chalcolithic culture site, while Utnur, Burzahom, and Mehrgarh are Neolithic sites."
+    },
+    // 51 (a: 3)
+    {
+        qE: "About how many years ago did the practice of erecting megaliths begin in India?",
+        qT: "இந்தியாவில் பெருங்கற்கால நினைவுச்சின்னங்களை (Megaliths) அமைக்கும் வழக்கம் சுமார் எத்தனை ஆண்டுகளுக்கு முன்பு தொடங்கியது?",
+        oE: ["500 years ago", "1,000 years ago", "2,000 years ago", "3,000 years ago"],
+        oT: ["500 ஆண்டுகளுக்கு முன்பு", "1,000 ஆண்டுகளுக்கு முன்பு", "2,000 ஆண்டுகளுக்கு முன்பு", "3,000 ஆண்டுகளுக்கு முன்பு"],
+        a: 3,
+        exp: "The practice of erecting megaliths (such as Menhirs, Dolmens, and Cairn Circles) in India began about 3,000 years ago."
+    },
+    // 52 (a: 2)
+    {
+        qE: "To which period of ancient Indian history is pottery first traceable (such as in the early villages of Mehrgarh)?",
+        qT: "பண்டைய இந்திய வரலாற்றில் மட்பாண்டங்களின் பயன்பாடு முதன்முதலில் எந்தக் காலத்தில் காணப்படுகிறது?",
+        oE: ["Palaeolithic", "Mesolithic", "Neolithic", "Chalcolithic"],
+        oT: ["பழங்கற்காலம்", "இடைக்கற்காலம்", "புதிய கற்காலம்", "செம்புக்கற்காலம்"],
+        a: 2,
+        exp: "Pottery was first traceable to the Neolithic period (e.g., Mehrgarh)."
+    },
+
+    // Block 14 (1, 3, 2, 0)
+    // 53 (a: 1)
+    {
+        qE: "Who discovered the Neolithic site of Mehrgarh in Balochistan (Pakistan) in 1974?",
+        qT: "1974-ஆம் ஆண்டு பாகிஸ்தானின் பலுசிஸ்தானில் உள்ள மெஹர்கர் புதிய கற்காலத் தளத்தைக் கண்டறிந்தவர் யார்?",
+        oE: ["V. S. Wakankar", "Jean-François Jarrige", "B. B. Lal", "Mortimer Wheeler"],
+        oT: ["வி. எஸ். வகங்கர்", "ஜீன்-பிரான்சுவா ஜாரிக்", "பி. பி. லால்", "மார்டிமர் வீலர்"],
+        a: 1,
+        exp: "Mehrgarh was discovered in 1974 by Jean-François Jarrige and features square or rectangular house remains."
+    },
+    // 54 (a: 3)
+    {
+        qE: "What shape were the house remains discovered at the Neolithic site of Mehrgarh?",
+        qT: "மெஹர்கர் புதிய கற்காலத் தளத்தில் கண்டறியப்பட்ட வீடுகளின் எச்சங்கள் எந்த வடிவத்தில் இருந்தன?",
+        oE: ["Triangular or circular", "Octagonal", "Hexagonal", "Square or rectangular"],
+        oT: ["முக்கோணம் அல்லது வட்டம்", "எண்கோணம்", "அறுகோணம்", "சதுரம் அல்லது செவ்வகம்"],
+        a: 3,
+        exp: "Square or rectangular house remains were found at Mehrgarh."
+    },
+    // 55 (a: 2)
+    {
+        qE: "Which of the following is the correct chronological sequence of prehistoric human periods?",
+        qT: "வரலாற்றுக்கு முந்தைய மனிதக் காலகட்டங்களின் சரியான காலவரிசை எது?",
+        oE: ["Mesolithic → Palaeolithic → Neolithic → Chalcolithic", "Neolithic → Mesolithic → Palaeolithic → Chalcolithic", "Palaeolithic → Mesolithic → Neolithic → Chalcolithic", "Palaeolithic → Neolithic → Mesolithic → Chalcolithic"],
+        oT: ["இடைக்கற்காலம் → பழங்கற்காலம் → புதிய கற்காலம் → செம்புக்கற்காலம்", "புதிய கற்காலம் → இடைக்கற்காலம் → பழங்கற்காலம் → செம்புக்கற்காலம்", "பழங்கற்காலம் → இடைக்கற்காலம் → புதிய கற்காலம் → செம்புக்கற்காலம்", "பழங்கற்காலம் → புதிய கற்காலம் → இடைக்கற்காலம் → செம்புக்கற்காலம்"],
+        a: 2,
+        exp: "The correct sequence is Palaeolithic → Mesolithic → Neolithic → Chalcolithic."
+    },
+    // 56 (a: 0)
+    {
+        qE: "Which of the following does NOT come under the three major periods of the Stone Age?",
+        qT: "பின்வருவனவற்றில் கற்காலத்தின் மூன்று முக்கியப் பிரிவுகளின் கீழ் வராதது எது?",
+        oE: ["Copper Stone Age", "Palaeolithic", "Mesolithic", "Neolithic"],
+        oT: ["செம்புக்கற்காலம்", "பழங்கற்காலம்", "இடைக்கற்காலம்", "புதிய கற்காலம்"],
+        a: 0,
+        exp: "The three major periods of the Stone Age are Palaeolithic, Mesolithic, and Neolithic."
+    },
+
+    // Block 15 (2, 1, 0, 3)
+    // 57 (a: 2)
+    {
+        qE: "In which state is the Iron Age site of Tekwada located?",
+        qT: "இரும்புக்காலத் தளமான தெக்வாடா (Tekwada) எந்த மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Gujarat", "Karnataka", "Maharashtra", "Rajasthan"],
+        oT: ["குஜராத்", "கர்நாடகா", "மகாராஷ்டிரா", "ராஜஸ்தான்"],
+        a: 2,
+        exp: "Tekwada is an Iron Age site in Maharashtra, while Hallur is an Iron Age/Neolithic site in Karnataka."
+    },
+    // 58 (a: 1)
+    {
+        qE: "When did archaeologist Prof. B. B. Lal carry out excavations at Hastinapura in Meerut district?",
+        qT: "மீரட் மாவட்டத்தில் உள்ள ஹஸ்தினாபுரத்தில் தொல்லியலாளர் பேராசிரியர் பி. பி. லால் எந்த ஆண்டு அகழாய்வு மேற்கொண்டார்?",
+        oE: ["1949–50", "1951–52", "1957–58", "1962–63"],
+        oT: ["1949–50", "1951–52", "1957–58", "1962–63"],
+        a: 1,
+        exp: "In 1951–52, Prof. B. B. Lal excavated Hastinapura, revealing that a heavy Ganga flood around 800 BC destroyed a Polished Grey Ware settlement."
+    },
+    // 59 (a: 0)
+    {
+        qE: "In Megalithic architecture, what is a large capstone placed on two or more support stones creating a chamber called?",
+        qT: "பெருங்கற்காலக் கட்டிடக்கலையில், இரண்டு அல்லது அதற்கு மேற்பட்ட தாங்கு கற்களின் மீது பெரிய கற்பலகையை வைத்து உருவாக்கப்படும் அறை எவ்வாறு அழைக்கப்படுகிறது?",
+        oE: ["Dolmen", "Menhir", "Cairn Circle", "Strobilus"],
+        oT: ["கற்திட்டை (Dolmen)", "நடுகல் (Menhir)", "கல் வட்டம்", "ஸ்ட்ரோபிலஸ்"],
+        a: 0,
+        exp: "A Dolmen is a large capstone resting on two or more support stones; a Menhir is a single standing stone."
+    },
+    // 60 (a: 3)
+    {
+        qE: "Which type of pottery is associated with the Iron Age in the matching list of Indian cultural periods?",
+        qT: "இந்தியப் பண்பாட்டுக் காலகட்டங்களின் பட்டியலில் இரும்புக்காலத்துடன் தொடர்புடைய மட்பாண்டம் எது?",
+        oE: ["Early Harappan Red Ware", "Painted Grey Ware", "Hakra Ware", "Black-and-Red Ware"],
+        oT: ["தொடக்க ஹரப்பா சிவப்பு மட்பாண்டம்", "வண்ணம் தீட்டப்பட்ட சாம்பல் மட்பாண்டம்", "ஹக்ரா மட்பாண்டம்", "கருப்பு-சிவப்பு மட்பாண்டம்"],
+        a: 3,
+        exp: "Harappan Age = Early Harappan Red Ware; Iron Age = Black-and-Red Ware; Vedic Age = Painted Grey Ware."
+    },
+
+    // Block 16 (3, 2, 1, 0)
+    // 61 (a: 3)
+    {
+        qE: "Blades and borers are characteristic stone tools of which Palaeolithic sub-period?",
+        qT: "கத்திகள் மற்றும் துளைப்பான்கள் (Blades and borers) பழங்கற்காலத்தின் எந்த உட்பிரிவின் சிறப்பியல்பான கற்கருவிகள்?",
+        oE: ["Lower Palaeolithic", "Middle Palaeolithic", "Mesolithic", "Upper Palaeolithic"],
+        oT: ["கீழ் பழங்கற்காலம்", "இடைப் பழங்கற்காலம்", "இடைக்கற்காலம்", "மேல் பழங்கற்காலம்"],
+        a: 3,
+        exp: "Blades and borers belong to Upper Palaeolithic cultures, while chisels and adzes are linked with Neolithic and later periods."
+    },
+    // 62 (a: 2)
+    {
+        qE: "Which Lower Palaeolithic site is located in Rajasthan alongside Didwana?",
+        qT: "தித்வானாவுடன் சேர்த்து ராஜஸ்தானில் அமைந்துள்ள கீழ் பழங்கற்காலத் தளம் எது?",
+        oE: ["Chirki-Nevasa", "Attirampakkam", "Singi Talav", "Bori"],
+        oT: ["சிர்கி-நெவாசா", "அத்திரம்பாக்கம்", "சிங்கி தலாவ்", "போரி"],
+        a: 2,
+        exp: "Singi Talav (Didwana) is a Lower Palaeolithic site in Rajasthan."
+    },
+    // 63 (a: 1)
+    {
+        qE: "In which district of Madhya Pradesh are the Bhimbetka rock shelters located?",
+        qT: "பிம்பேட்கா பாறை வாழிடங்கள் மத்தியப் பிரதேசத்தின் எந்த மாவட்டத்தில் அமைந்துள்ளன?",
+        oE: ["Bhopal", "Raisen", "Indore", "Jabalpur"],
+        oT: ["போபால்", "ரைசென்", "இந்தூர்", "ஜபல்பூர்"],
+        a: 1,
+        exp: "Bhimbetka is located in Raisen district between Hoshangabad and Bhopal in Madhya Pradesh."
+    },
+    // 64 (a: 0)
+    {
+        qE: "Which Neolithic site in Bihar is matched strictly with the Neolithic period in the archaeological matching list?",
+        qT: "தொல்லியல் பொருத்துகப் பட்டியலில் புதிய கற்காலத்துடன் இணைக்கப்பட்டுள்ள பீகாரின் தளம் எது?",
+        oE: ["Chirand", "Hunasagi", "Burzahom", "Mehrgarh"],
+        oT: ["சிராண்ட்", "ஹுனசகி", "புர்சாஹோம்", "மெஹர்கர்"],
+        a: 0,
+        exp: "Chirand (Bihar) is a Neolithic site, Burzahom is Neolithic–Chalcolithic, Hunasagi is Palaeolithic, and Mehrgarh is Neolithic to Early Harappan."
+    },
+
+    // Block 17 (0, 2, 3, 1) - 6 Stone Age Statement/Assertion PYQs (Q65-Q70)
+    // 65 (a: 0)
+    {
+        qE: "Assertion (A): Ostrich egg shells have been found from Palaeolithic sites in India.\nReason (R): Daojali Hading in Assam yielded large quantities of ostrich remains.",
+        qT: "கூற்று (A): இந்தியாவின் பழங்கற்காலத் தளங்களில் தீக்கோழி முட்டை ஓடுகள் கண்டறியப்பட்டுள்ளன.\nகாரணம் (R): அசாமில் உள்ள தாவோஜாலி ஹாடிங்கில் அதிக அளவு தீக்கோழி எச்சங்கள் கிடைத்தன.",
+        oE: ["A is true, but R is false", "Both A and R are true, and R explains A", "Both A and R are true, but R does not explain A", "A is false, but R is true"],
+        oT: ["A சரி, ஆனால் R தவறு", "A மற்றும் R இரண்டும் சரி, R என்பது A-க்கான சரியான விளக்கம்", "A மற்றும் R இரண்டும் சரி, ஆனால் R விளக்கம் அல்ல", "A தவறு, ஆனால் R சரி"],
+        a: 0,
+        exp: "Assertion A is true (found at Patne, Maharashtra). Reason R is false because Daojali Hading is a Neolithic site in Assam famous for Jadeite stone, not ostrich remains."
+    },
+    // 66 (a: 2)
+    {
+        qE: "Assertion (A): Bhimbetka is famous for prehistoric rock paintings.\nReason (R): These paintings mainly depict scenes of hunting, dancing, and animal figures from the Mesolithic period.",
+        qT: "கூற்று (A): பிம்பேட்கா வரலாற்றுக்கு முந்தைய பாறை ஓவியங்களுக்குப் புகழ்பெற்றது.\nகாரணம் (R): இந்த ஓவியங்கள் முக்கியமாக இடைக்கற்காலத்தின் வேட்டை, நடனம் மற்றும் விலங்குகளின் உருவங்களைச் சித்தரிக்கின்றன.",
+        oE: ["A is true, but R is false", "A is false, but R is true", "Both A and R are true, and R is the correct explanation of A", "Both A and R are false"],
+        oT: ["A சரி, ஆனால் R தவறு", "A தவறு, ஆனால் R சரி", "A மற்றும் R இரண்டும் சரி, R என்பது A-க்கான சரியான விளக்கம்", "A மற்றும் R இரண்டும் தவறு"],
+        a: 2,
+        exp: "Both A and R are true, and R correctly explains A."
+    },
+    // 67 (a: 3)
+    {
+        qE: "Which of the following Megalithic sites is located in Maharashtra?",
+        qT: "பின்வரும் பெருங்கற்காலத் தளங்களில் மகாராஷ்டிராவில் அமைந்துள்ள தளம் எது?",
+        oE: ["Nilaskal", "Hanamsagar", "Hire Benakal", "Junapani"],
+        oT: ["நிலஸ்கல்", "ஹனம்சாகர்", "ஹிரே பெனகல்", "ஜுனாபானி"],
+        a: 3,
+        exp: "Junapani is a Megalithic site in Maharashtra, while Nilaskal, Hanamsagar, and Hire Benakal are in Karnataka."
+    },
+    // 68 (a: 1)
+    {
+        qE: "Consider the following statements about the Iron Age:\n1. The establishment of large cities took place on the basis of sizeable surplus.\n2. The Indus Valley Civilization flourished during the Iron Age.",
+        qT: "இரும்புக்காலம் குறித்த பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. கணிசமான உபரியின் அடிப்படையில் பெரிய நகரங்கள் உருவாயின.\n2. சிந்து சமவெளி நாகரிகம் இரும்புக்காலத்தில் செழித்தோங்கியது.",
+        oE: ["Both 1 and 2", "Only 1", "Only 2", "Neither 1 nor 2"],
+        oT: ["1 மற்றும் 2 இரண்டும்", "1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the Indus Valley Civilization flourished during the Bronze Age, not the Iron Age."
+    },
+
+    // Block 18 (1, 0, 2, 3) - 2 Stone Age + 2 IVC
+    // 69 (a: 1)
+    {
+        qE: "Which archaeological site in Haryana is noted as a Neolithic/oldest IVC site in the RPF SI PYQ?",
+        qT: "ஹரியானாவில் அமைந்துள்ள புதிய கற்கால/மிகப் பழமையான ஹரப்பா தளமாகக் குறிப்பிடப்படுவது எது?",
+        oE: ["Kupgal", "Bhirrana", "Tekwada", "Kodekal"],
+        oT: ["குப்கல்", "பிர்ரானா", "தெக்வாடா", "கோடேகல்"],
+        a: 1,
+        exp: "Bhirrana is located in Haryana."
+    },
+    // 70 (a: 0)
+    {
+        qE: "In which period did early humans share the planet with now-extinct hominin relatives including Neanderthals and Denisovans?",
+        qT: "ஆரம்பகால மனிதர்கள் நியண்டர்தால்கள் மற்றும் டெனிசோவான்கள் உள்ளிட்ட அழிந்துபோன மனித இனங்களுடன் பூமியைப் பகிர்ந்து கொண்ட காலம் எது?",
+        oE: ["Stone Age (Pre-Historic Period)", "Bronze Age", "Iron Age", "Vedic Age"],
+        oT: ["கற்காலம் (வரலாற்றுக்கு முந்தைய காலம்)", "வெண்கலக் காலம்", "இரும்புக் காலம்", "வேத காலம்"],
+        a: 0,
+        exp: "During the Pre-Historic Stone Age, early humans shared the planet with Neanderthals and Denisovans."
+    },
+
+    // ================= 30 INDUS VALLEY CIVILIZATION HIGH-WEIGHTAGE PYQS (Q71 - Q100) =================
+    // 71 (a: 2)
+    {
+        qE: "Who discovered the famous bronze 'Dancing Girl' figurine at Mohenjodaro in 1926, crafted using the lost-wax technique?",
+        qT: "1926-இல் மொஹஞ்சதாரோவில் மெழுகு அச்சு (Lost-wax) நுட்பத்தில் செய்யப்பட்ட புகழ்பெற்ற வெண்கல 'நடனமாடும் பெண்' சிலையைக் கண்டறிந்தவர் யார்?",
+        oE: ["Dayaram Sahni", "R. D. Banerjee", "Ernest Mackay", "John Marshall"],
+        oT: ["தயாராம் சாஹ்னி", "ஆர். டி. பானர்ஜி", "எர்னஸ்ட் மெக்கே", "ஜான் மார்ஷல்"],
+        a: 2,
+        exp: "Archaeologist Ernest Mackay discovered the bronze Dancing Girl figurine at Mohenjodaro in 1926."
+    },
+    // 72 (a: 3)
+    {
+        qE: "Which material was NOT used by the Harappans for making ornaments?",
+        qT: "ஹரப்பா மக்கள் அணிகலன்கள் தயாரிக்கப் பயன்படுத்தாத பொருள் எது?",
+        oE: ["Carnelian", "Steatite", "Ivory", "Diamond"],
+        oT: ["கார்னீலியன்", "ஸ்டீடைட்", "தந்தம்", "வைரம்"],
+        a: 3,
+        exp: "Harappans used carnelian, steatite, faience, gold, silver, copper, ivory, and shells—not diamonds."
+    },
+
+    // Block 19 (3, 1, 0, 2)
+    // 73 (a: 3)
+    {
+        qE: "In 1944, who took over as Director-General of the Archaeological Survey of India and undertook excavations at Harappa, Mohenjodaro, and Arikamedu?",
+        qT: "1944-இல் இந்தியத் தொல்லியல் துறையின் தலைமை இயக்குநராகப் பொறுப்பேற்று ஹரப்பா, மொஹஞ்சதாரோ மற்றும் அரிக்கமேட்டில் அகழாய்வுகளை மேற்கொண்டவர் யார்?",
+        oE: ["Alexander Cunningham", "John Marshall", "James Burgess", "R. E. M. Wheeler"],
+        oT: ["அலெக்சாண்டர் கன்னிங்ஹாம்", "ஜான் மார்ஷல்", "ஜேம்ஸ் பர்கெஸ்", "ஆர். இ. எம். வீலர்"],
+        a: 3,
+        exp: "Mortimer Wheeler (R. E. M. Wheeler) served as DG of ASI from 1944 to 1948."
+    },
+    // 74 (a: 1)
+    {
+        qE: "In which language does the name 'Mohenjodaro' literally mean 'Mound of the Dead'?",
+        qT: "'மொஹஞ்சதாரோ' என்ற பெயருக்கு எந்த மொழியில் 'இறந்தவர்களின் மேடு' என்று பொருள்?",
+        oE: ["Persian", "Sindhi", "Urdu", "Hindi"],
+        oT: ["பாரசீகம்", "சிந்தி", "உருது", "இந்தி"],
+        a: 1,
+        exp: "In the Sindhi language, Mohenjodaro means 'Mound of the Dead'."
+    },
+    // 75 (a: 0)
+    {
+        qE: "Who first excavated Chanhudaro—the only IVC site where curved bricks were found—in March 1931?",
+        qT: "வளைந்த செங்கற்கள் கண்டறியப்பட்ட ஒரே சிந்து சமவெளித் தளமான சன்ஹுதாரோவை மார்ச் 1931-இல் முதன்முதலில் அகழாய்வு செய்தவர் யார்?",
+        oE: ["N. G. Majumdar", "R. D. Banerjee", "S. R. Rao", "J. P. Joshi"],
+        oT: ["என். ஜி. மஜும்தார்", "ஆர். டி. பானர்ஜி", "எஸ். ஆர். ராவ்", "ஜே. பி. ஜோஷி"],
+        a: 0,
+        exp: "Chanhudaro (130 km south of Mohenjodaro in Sindh) was first excavated by N. G. Majumdar in March 1931."
+    },
+    // 76 (a: 2)
+    {
+        qE: "With which coloured sandstone was the famous 'Male Torso' discovered at Harappa carved?",
+        qT: "ஹரப்பாவில் கண்டறியப்பட்ட புகழ்பெற்ற 'ஆண் உடற்பகுதி' (Male Torso) சிலை எந்த நிற மணற்கல்லால் செதுக்கப்பட்டது?",
+        oE: ["Brown", "Yellow", "Red", "Green"],
+        oT: ["பழுப்பு", "மஞ்சள்", "சிவப்பு", "பச்சை"],
+        a: 2,
+        exp: "The Male Torso from Harappa was carved from red sandstone, while the male dancing figure ('Nataraja') from Harappa was made of limestone."
+    },
+
+    // Block 20 (2, 3, 1, 0)
+    // 77 (a: 2)
+    {
+        qE: "What construction material was uniquely used at Dholavira (Khadir Island, Rann of Kutch) to build massive fortifications and reservoirs?",
+        qT: "தோலாவிராவில் பிரம்மாண்டமான கோட்டைகள் மற்றும் நீர்த்தேக்கங்களைக் கட்ட தனித்துவமாகப் பயன்படுத்தப்பட்ட கட்டுமானப் பொருள் எது?",
+        oE: ["Wood", "Mud", "Stone", "Cement"],
+        oT: ["மரம்", "மண்", "கல்", "சிமெண்ட்"],
+        a: 2,
+        exp: "Unlike most IVC sites that used baked or sun-dried bricks, Dholavira extensively used stone (sandstone and limestone)."
+    },
+    // 78 (a: 3)
+    {
+        qE: "In which year did a team of German and Italian archaeologists begin surface explorations at Mohenjodaro?",
+        qT: "ஜெர்மன் மற்றும் இத்தாலிய தொல்லியலாளர்கள் குழு எந்த ஆண்டு மொஹஞ்சதாரோவில் மேற்பரப்பு ஆய்வுகளைத் தொடங்கியது?",
+        oE: ["1955", "1970", "1990", "1980"],
+        oT: ["1955", "1970", "1990", "1980"],
+        a: 3,
+        exp: "In 1980, German and Italian archaeologists began surface explorations at Mohenjodaro (R. S. Bisht started Dholavira explorations in 1990)."
+    },
+    // 79 (a: 1)
+    {
+        qE: "Which Harappan trading post in northern Afghanistan was located on the Oxus (Amu Darya) river near lapis lazuli mines?",
+        qT: "நீலக்கல் (Lapis lazuli) சுரங்கங்களுக்கு அருகே ஆக்ஸஸ் நதிக்கரையில் வடக்கு ஆப்கானிஸ்தானில் அமைந்திருந்த ஹரப்பா வணிகத் தளம் எது?",
+        oE: ["Alamgirpur", "Shortugai", "Rangpur", "Padri"],
+        oT: ["ஆலம்கீர்பூர்", "ஷோர்டுகாய்", "ரங்பூர்", "பாத்ரி"],
+        a: 1,
+        exp: "Shortugai in Darqad district of northern Afghanistan was the Harappan trading post near lapis lazuli mines."
+    },
+    // 80 (a: 0)
+    {
+        qE: "Which of the following sites was a city of the Sumerian Civilization and NOT part of the Indus Valley Civilization?",
+        qT: "பின்வரும் தளங்களில் சுமேரிய நாகரிகத்தின் நகரமாக இருந்து சிந்து சமவெளி நாகரிகத்தின் பகுதியாக இல்லாதது எது?",
+        oE: ["Uruk", "Harappa", "Lothal", "Mohenjodaro"],
+        oT: ["உருக் (Uruk)", "ஹரப்பா", "லோத்தல்", "மொஹஞ்சதாரோ"],
+        a: 0,
+        exp: "Uruk was a city of the Sumerian Civilization in Mesopotamia, not part of IVC."
+    },
+
+    // Block 21 (0, 1, 2, 3)
+    // 81 (a: 0)
+    {
+        qE: "Which deity was NOT worshipped by the people of the Harappan Civilization?",
+        qT: "ஹரப்பா நாகரிக மக்களால் வழிபடப்படாத தெய்வம் எது?",
+        oE: ["Vishnu", "Shiva (Pashupati)", "Mother Goddess", "Swastika symbol"],
+        oT: ["விஷ்ணு", "சிவன் (பசுபதி)", "தாய்த் தெய்வம்", "ஸ்வஸ்திக் சின்னம்"],
+        a: 0,
+        exp: "The Harappans worshipped Pashupati (Proto-Shiva), the Mother Goddess, and Swastika symbols, but did not worship Lord Vishnu."
+    },
+    // 82 (a: 1)
+    {
+        qE: "What were the small bullock carts discovered at Harappa called?",
+        qT: "ஹரப்பாவில் கண்டறியப்பட்ட சிறிய மாட்டு வண்டிகள் எவ்வாறு அழைக்கப்பட்டன?",
+        oE: ["Sindon", "Ekkas", "Uruk", "Meluhha"],
+        oT: ["சிண்டன்", "எக்காஸ் (Ekkas)", "உருக்", "மெலுஹா"],
+        a: 1,
+        exp: "Small bullock carts found at Harappa are known as Ekkas."
+    },
+    // 83 (a: 2)
+    {
+        qE: "Which Harappan site is NOT associated with craft production?",
+        qT: "பின்வரும் எந்த ஹரப்பா தளம் கைவினைப் பொருள் உற்பத்தியுடன் தொடர்புடையது அல்ல?",
+        oE: ["Chanhudaro", "Balakot", "Manda", "Nageshwar"],
+        oT: ["சன்ஹுதாரோ", "பாலகோட்", "மண்டா", "நாகேஷ்வர்"],
+        a: 2,
+        exp: "Manda (Jammu & Kashmir) is not associated with craft production, whereas Chanhudaro, Balakot, and Nageshwar were major craft centres."
+    },
+    // 84 (a: 3)
+    {
+        qE: "In which two Mesopotamian cities were Harappan seals remarkably found, proving trade with Central Asia and Mesopotamia?",
+        qT: "மத்திய ஆசியா மற்றும் மெசபடோமியாவுடனான வணிகத்தை நிரூபிக்கும் வகையில் ஹரப்பா முத்திரைகள் கண்டறியப்பட்ட இரு மெசபடோமிய நகரங்கள் எவை?",
+        oE: ["Babylon and Nineveh", "Jericho and Catal Huyuk", "Memphis and Thebes", "Umma and Ur"],
+        oT: ["பாபிலோன் மற்றும் நினிவே", "ஜெரிகோ மற்றும் சத்தால் ஹுயுக்", "மெம்பிஸ் மற்றும் தீப்ஸ்", "உம்மா மற்றும் உர் (Umma and Ur)"],
+        a: 3,
+        exp: "Harappan seals were found in the Mesopotamian cities of Umma and Ur."
+    },
+
+    // Block 22 (2, 0, 3, 1)
+    // 85 (a: 2)
+    {
+        qE: "Who excavated Rakhigarhi, the largest Mature Harappan site in Haryana?",
+        qT: "ஹரியானாவில் உள்ள மிகப்பெரிய முதிர்ந்த ஹரப்பா தளமான ராகிகர்கியை அகழாய்வு செய்தவர் யார்?",
+        oE: ["S. R. Rao", "J. P. Joshi", "Amarendra Nath", "R. S. Bisht"],
+        oT: ["எஸ். ஆர். ராவ்", "ஜே. பி. ஜோஷி", "அமரேந்திர நாத்", "ஆர். எஸ். பிஷ்ட்"],
+        a: 2,
+        exp: "Rakhigarhi was excavated by Amarendra Nath."
+    },
+    // 86 (a: 0)
+    {
+        qE: "At which two Harappan cities were fire altars prominently discovered?",
+        qT: "எந்த இரு ஹரப்பா நகரங்களில் வேள்விக் குண்டங்கள் (Fire altars) முக்கியமாகக் கண்டறியப்பட்டன?",
+        oE: ["Kalibangan and Lothal", "Banawali and Chanhudaro", "Mohenjodaro and Harappa", "Mohenjodaro and Dholavira"],
+        oT: ["காளிபங்கன் மற்றும் லோத்தல்", "பனாவலி மற்றும் சன்ஹுதாரோ", "மொஹஞ்சதாரோ மற்றும் ஹரப்பா", "மொஹஞ்சதாரோ மற்றும் தோலாவிரா"],
+        a: 0,
+        exp: "Fire altars were discovered at Kalibangan (Rajasthan) and Lothal (Gujarat)."
+    },
+    // 87 (a: 3)
+    {
+        qE: "What shape were the brick platforms arranged in rows at Harappa used for threshing grains?",
+        qT: "ஹரப்பாவில் தானியங்களைப் போரடிக்க வரிசையாக அமைக்கப்பட்டிருந்த செங்கல் மேடைகள் எந்த வடிவத்தில் இருந்தன?",
+        oE: ["Diagonal", "Spherical", "Rectangular", "Circular"],
+        oT: ["மூலைவிட்ட வடிவம்", "கோள வடிவம்", "செவ்வக வடிவம்", "வட்ட வடிவம்"],
+        a: 3,
+        exp: "Harappa had rows of circular brick platforms containing remains of wheat and barley grains for threshing."
+    },
+    // 88 (a: 1)
+    {
+        qE: "From which two countries did the Harappans import Tin?",
+        qT: "ஹரப்பா மக்கள் தகரத்தை (Tin) எந்த இரு நாடுகளிலிருந்து இறக்குமதி செய்தனர்?",
+        oE: ["Oman and Egypt", "Afghanistan and Iran", "Greece and Rome", "China and Tibet"],
+        oT: ["ஓமன் மற்றும் எகிப்து", "ஆப்கானிஸ்தான் மற்றும் ஈரான்", "கிரீஸ் மற்றும் ரோம்", "சீனா மற்றும் திபெத்"],
+        a: 1,
+        exp: "Harappans imported Tin from Afghanistan and Iran, Gold from Karnataka, and Copper from Rajasthan and Oman."
+    },
+
+    // Block 23 (1, 3, 0, 2)
+    // 89 (a: 1)
+    {
+        qE: "What does the selective presence of luxury jewellery made of precious metals in small-town Harappan settings indicate?",
+        qT: "ஹரப்பா சிறிய நகரங்களில் விலைமதிப்பற்ற உலோக நகைகள் தேர்ந்தெடுக்கப்பட்ட இடங்களில் மட்டுமே கிடைத்தது எதைக் காட்டுகிறது?",
+        oE: ["Equal access to material goods", "Strong social stratification", "Rule by autocratic priest-kings", "Absence of trade"],
+        oT: ["பொருட்களுக்குச் சமமான அணுகல்", "வலுவான சமூக அடுக்கமைவு", "சர்வாதிகார மதகுரு மன்னர்களின் ஆட்சி", "வணிகம் இல்லாமை"],
+        a: 1,
+        exp: "The selective distribution of luxury jewellery reflects social divisions and strong social stratification in Harappan society."
+    },
+    // 90 (a: 3)
+    {
+        qE: "On the banks of which river in Balochistan (Pakistan) is Sutkagendor located?",
+        qT: "பாகிஸ்தானின் பலுசிஸ்தானில் உள்ள சுட்கஜென்டோர் எந்த ஆற்றின் கரையில் அமைந்துள்ளது?",
+        oE: ["Ravi", "Indus", "Hindon", "Dast"],
+        oT: ["ராவி", "சிந்து", "ஹிண்டன்", "தாஸ்த் (Dast)"],
+        a: 3,
+        exp: "Sutkagendor is on the Dast river, while Alamgirpur (Meerut, UP) is on the Hindon river."
+    },
+    // 91 (a: 0)
+    {
+        qE: "Which ancient civilization flourished in the Thar Desert area about 5,000 years ago?",
+        qT: "சுமார் 5,000 ஆண்டுகளுக்கு முன்பு தார் பாலைவனப் பகுதியில் செழித்தோங்கிய பண்டைய நாகரிகம் எது?",
+        oE: ["Indus Valley Civilization", "Greek Civilization", "Babylonian Civilization", "Egyptian Civilization"],
+        oT: ["சிந்து சமவெளி நாகரிகம்", "கிரேக்க நாகரிகம்", "பாபிலோனிய நாகரிகம்", "எகிப்திய நாகரிகம்"],
+        a: 0,
+        exp: "The Indus Valley Civilization extended into the Thar Desert region (sites like Kalibangan and Ganweriwala)."
+    },
+    // 92 (a: 2)
+    {
+        qE: "Which of the following is the correct chronological order of settlements from earliest to latest?",
+        qT: "பின்வரும் தளங்களை மிகப் பழமையானதிலிருந்து புதியது வரையிலான சரியான காலவரிசையில் வரிசைப்படுத்துக:",
+        oE: ["Harappa → Mehrgarh → Mohenjodaro → Kalibangan", "Mohenjodaro → Harappa → Mehrgarh → Kalibangan", "Mehrgarh → Harappa → Mohenjodaro → Kalibangan", "Kalibangan → Mohenjodaro → Harappa → Mehrgarh"],
+        oT: ["ஹரப்பா → மெஹர்கர் → மொஹஞ்சதாரோ → காளிபங்கன்", "மொஹஞ்சதாரோ → ஹரப்பா → மெஹர்கர் → காளிபங்கன்", "மெஹர்கர் → ஹரப்பா → மொஹஞ்சதாரோ → காளிபங்கன்", "காளிபங்கன் → மொஹஞ்சதாரோ → ஹரப்பா → மெஹர்கர்"],
+        a: 2,
+        exp: "Mehrgarh (~7000 BCE) → Harappa (~3300 BCE) → Mohenjodaro (~2600 BCE) → Kalibangan (~2500 BCE)."
+    },
+
+    // Block 24 (3, 2, 1, 0) - IVC Statement/Assertion PYQs
+    // 93 (a: 3)
+    {
+        qE: "Assertion (A): Rows of circular brick platforms at Harappa were used for religious ceremonies.\nReason (R): These platforms were found to contain wheat and barley grains.",
+        qT: "கூற்று (A): ஹரப்பாவில் உள்ள வட்ட செங்கல் மேடைகள் மதச் சடங்குகளுக்குப் பயன்படுத்தப்பட்டன.\nகாரணம் (R): இந்த மேடைகளில் கோதுமை மற்றும் பார்லி தானியங்கள் கண்டறியப்பட்டன.",
+        oE: ["Both A and R are true, and R explains A", "Both A and R are true, but R does not explain A", "Both A and R are false", "A is false, but R is true"],
+        oT: ["A மற்றும் R இரண்டும் சரி, R விளக்கம்", "A மற்றும் R இரண்டும் சரி, R விளக்கம் அல்ல", "A மற்றும் R இரண்டும் தவறு", "A தவறு, ஆனால் R சரி"],
+        a: 3,
+        exp: "A is false because there is no evidence of religious ceremonies; R is true as they contained wheat and barley grains for threshing."
+    },
+    // 94 (a: 2)
+    {
+        qE: "Consider the following statements regarding the Harappan site of Banawali:\n1. Banawali is located in the Fatehabad district of Haryana and was excavated by R. S. Bisht.\n2. Excavations at Banawali revealed only the Harappan phase, with no Pre-Harappan remains.",
+        qT: "பனாவலி ஹரப்பா தளம் குறித்த பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பனாவலி ஹரியானாவின் ஃபதேஹாபாத் மாவட்டத்தில் உள்ளது மற்றும் ஆர். எஸ். பிஷ்டால் அகழாய்வு செய்யப்பட்டது.\n2. பனாவலியில் முன்-ஹரப்பா எச்சங்கள் ஏதுமின்றி ஹரப்பா கட்டம் மட்டுமே கண்டறியப்பட்டது.",
+        oE: ["Both 1 and 2", "Only 2", "Only 1", "Neither 1 nor 2"],
+        oT: ["1 மற்றும் 2 இரண்டும்", "2 மட்டும்", "1 மட்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Banawali showed Pre-Harappan, Harappan, and Bara phases."
+    },
+    // 95 (a: 1)
+    {
+        qE: "Consider the following statements:\n1. Mohenjodaro was discovered by R. D. Banerjee in 1922.\n2. Drains exiting from Mohenjodaro had sandstone doors closed at night to prevent vagrants from entering.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. மொஹஞ்சதாரோ 1922-இல் ஆர். டி. பானர்ஜியால் கண்டறியப்பட்டது.\n2. மொஹஞ்சதாரோவின் வடிகால்களில் இரவில் மூடுவதற்கு மணற்கல் கதவுகள் இருந்தன.",
+        oE: ["Both 1 and 2", "Only 1", "Only 2", "Neither 1 nor 2"],
+        oT: ["1 மற்றும் 2 இரண்டும்", "1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the drains had wooden doors, not sandstone doors."
+    },
+    // 96 (a: 0)
+    {
+        qE: "Consider the following statements:\n1. Most Harappan cities were divided into two parts: Higher Town (Citadel) and Lower Town.\n2. Archaeologists describe the lower part of the towns as the Citadel.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பெரும்பாலான ஹரப்பா நகரங்கள் மேல் நகரம் (கோட்டை) மற்றும் கீழ் நகரம் என இரு பகுதிகளாகப் பிரிக்கப்பட்டிருந்தன.\n2. தொல்லியலாளர்கள் நகரங்களின் கீழ் பகுதியை 'கோட்டை' (Citadel) என்று அழைக்கின்றனர்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the higher western part is the Citadel, while the lower eastern part is the Lower Town."
+    },
+
+    // Block 25 (0, 2, 1, 3) - IVC Statement PYQs
+    // 97 (a: 0)
+    {
+        qE: "Consider the following statements about Harappan religious practices:\n1. Harappans worshipped female goddesses associated with fertility.\n2. Harappans also worshipped male gods such as Pashupati.",
+        qT: "ஹரப்பா மத நடைமுறைகள் குறித்த பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஹரப்பா மக்கள் வளமையுடன் தொடர்புடைய பெண் தெய்வங்களை வழிபட்டனர்.\n2. ஹரப்பா மக்கள் பசுபதி போன்ற ஆண் தெய்வங்களையும் வழிபட்டனர்.",
+        oE: ["Both 1 and 2", "Only 1", "Only 2", "Neither 1 nor 2"],
+        oT: ["1 மற்றும் 2 இரண்டும்", "1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Both statements are correct."
+    },
+    // 98 (a: 2)
+    {
+        qE: "Consider the following statements:\n1. Lothal (Gujarat) had a brick dockyard for berthing ships and provided evidence of rice cultivation.\n2. Banawali (Haryana) was the Harappan site where the brick dockyard was discovered.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. குஜராத்தின் லோத்தலில் கப்பல்களை நிறுத்துவதற்கான செங்கல் கப்பல்துறை இருந்தது மற்றும் நெல் சாகுபடிக்கான சான்று கிடைத்தது.\n2. ஹரியானாவின் பனாவலியில் செங்கல் கப்பல்துறை கண்டறியப்பட்டது.",
+        oE: ["Both 1 and 2", "Only 2", "Only 1", "Neither 1 nor 2"],
+        oT: ["1 மற்றும் 2 இரண்டும்", "2 மட்டும்", "1 மட்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the dockyard was at Lothal, not Banawali."
+    },
+    // 99 (a: 1)
+    {
+        qE: "Consider the following statements:\n1. The Harappan script has been completely deciphered by historians.\n2. At burials in Harappan sites, the dead were generally laid in pits.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஹரப்பா எழுத்து முறை வரலாற்றாசிரியர்களால் முழுமையாகப் படிக்கப்பட்டுவிட்டது.\n2. ஹரப்பா தளங்களில் இறந்தவர்கள் பொதுவாகக் குழிகளில் புதைக்கப்பட்டனர்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect (script is undeciphered). Statement 2 is correct."
+    },
+    // 100 (a: 3)
+    {
+        qE: "Consider the following statements:\n1. Granaries in the Indus Valley Civilization were found in Harappa only.\n2. Harappan culture was confined strictly to Sindh and Punjab.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. சிந்து சமவெளி நாகரிகத்தில் தானியக் களஞ்சியங்கள் ஹரப்பாவில் மட்டுமே கண்டறியப்பட்டன.\n2. ஹரப்பா பண்பாடு சிந்து மற்றும் பஞ்சாப் பகுதிகளுக்குள் மட்டுமே சுருங்கியிருந்தது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Granaries were found at both Harappa and Mohenjodaro (Great Granary), and IVC spread across Gujarat, Rajasthan, Haryana, UP, Maharashtra, and Afghanistan."
+    }
+];
+let quizData = [];
+let currentQ = 0;
+let answers = [];
+let status = []; // 0: Not Visited, 1: Not Answered, 2: Answered, 3: Marked, 4: Answered & Marked
+
+// Shuffle array algorithm
+function shuffleArray(array) {
+    let shuffled = array.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+}
+
+// Switch Views
+function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+}
+
+function startQuiz() {
+    quizData = shuffleArray(baseQuizData);
+   answers = new Array(quizData.length).fill(null);
+   status = new Array(quizData.length).fill(0);
+    
+    switchView('view-quiz');
+    
+    buildPalette();
+    loadQuestion(0);
+    startTimer();
+    
+    if(window.innerWidth <= 768) {
+        document.getElementById('close-palette-btn').style.display = 'block';
+    }
+}
+
+function buildPalette() {
+    const grid = document.getElementById('palette-grid');
+    grid.innerHTML = '';
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.createElement('div');
+        bubble.className = 'q-bubble status-' + status[i];
+        bubble.innerText = (i+1);
+        bubble.id = 'pb-' + i;
+        bubble.onclick = () => jumpToQuestion(i);
+        grid.appendChild(bubble);
+    }
+}
+
+function syncAnswer() {
+    let selected = document.querySelector('input[name="opt"]:checked');
+    if(selected) {
+        answers[currentQ] = parseInt(selected.value);
+    } else {
+        answers[currentQ] = null;
+    }
+}
+
+function updatePaletteCSS() {
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.getElementById('pb-' + i);
+        bubble.className = 'q-bubble status-' + status[i];
+        if(i === currentQ) bubble.classList.add('active');
+    }
+}
+
+function loadQuestion(index) {
+    if(status[currentQ] === 0) {
+        status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    }
+    
+    currentQ = index;
+    if(status[currentQ] === 0) status[currentQ] = 1;
+
+    document.getElementById('q-no').innerText = "Question " + (currentQ + 1);
+    
+    // Format statement questions with line breaks
+    let qTextEn = quizData[currentQ].qE.replace(/\n/g, "<br>");
+    let qTextTa = quizData[currentQ].qT.replace(/\n/g, "<br>");
+    
+    document.getElementById('q-text-en').innerHTML = qTextEn;
+    document.getElementById('q-text-ta').innerHTML = qTextTa;
+
+    let optHtml = '';
+    for(let i=0; i<4; i++) {
+        let checked = (answers[currentQ] === i) ? 'checked' : '';
+        optHtml += `
+            <label class="option-label">
+                <input type="radio" name="opt" value="${i}" ${checked} onchange="syncAnswer()">
+                <div>
+                    <div>${quizData[currentQ].oE[i]}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">${quizData[currentQ].oT[i]}</div>
+                </div>
+            </label>
+        `;
+    }
+    document.getElementById('options-container').innerHTML = optHtml;
+    
+    // Clear scroll position to top of container when moving to a new question
+    document.querySelector('.question-scroll-area').scrollTop = 0;
+    
+    updatePaletteCSS();
+}
+
+function jumpToQuestion(i) {
+    syncAnswer();
+    loadQuestion(i);
+    if(window.innerWidth <= 768) togglePalette();
+}
+
+function saveAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function markAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 4 : 3;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function clearResponse() {
+    answers[currentQ] = null;
+    status[currentQ] = 1;
+    loadQuestion(currentQ);
+}
+
+function prevQuestion() {
+    syncAnswer();
+    if(currentQ > 0) loadQuestion(currentQ - 1);
+}
+
+function togglePalette() {
+    document.getElementById('palette').classList.toggle('open');
+}
+
+// Timer Logic
+let timeLimit = 30 * 60; // 15 mins
+let timerInterval;
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timeLimit--;
+        let m = Math.floor(timeLimit / 60).toString().padStart(2, '0');
+        let s = (timeLimit % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = m + ':' + s;
+        if(timeLimit <= 0) {
+            clearInterval(timerInterval);
+            submitExam();
+        }
+    }, 1000);
+}
+
+// Custom Submit Modals
+function showSubmitConfirm() {
+    syncAnswer();
+    let unattempted = answers.filter(a => a === null).length;
+    let warningTxt = document.getElementById('unanswered-warning');
+    if(unattempted > 0) {
+        warningTxt.innerText = `You have ${unattempted} unattempted questions!`;
+        warningTxt.style.display = 'block';
+    } else {
+        warningTxt.style.display = 'none';
+    }
+    document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function closeSubmitConfirm() {
+    document.getElementById('confirm-modal').style.display = 'none';
+}
+
+function submitExam() {
+    clearInterval(timerInterval);
+    document.getElementById('confirm-modal').style.display = 'none';
+    syncAnswer();
+    
+    let correct = 0, wrong = 0, unattempted = 0;
+    
+    quizData.forEach((q, i) => {
+        if(answers[i] === null) unattempted++;
+        else if(answers[i] === q.a) correct++;
+        else wrong++;
+    });
+    
+    let score = correct - (wrong * 0.3333);
+    
+    document.getElementById('res-score').innerText = score.toFixed(2);
+    document.getElementById('res-correct').innerText = correct;
+    document.getElementById('res-wrong').innerText = wrong;
+    document.getElementById('res-unattempted').innerText = unattempted;
+    document.getElementById('out-of-text').innerText = `(Out of ${quizData.length})`;
+    switchView('view-results');
+}
+
+// Detailed Review with Tabs
+function showDetailedReview() {
+    let htmlCorrect = '';
+    let htmlWrong = '';
+    let htmlUnattempted = '';
+    
+    quizData.forEach((q, i) => {
+        let isAttempted = answers[i] !== null;
+        let isCorrect = isAttempted && answers[i] === q.a;
+        let cssClass = !isAttempted ? 'unattempted' : (isCorrect ? 'correct' : 'wrong');
+        
+        let chosenText = isAttempted ? q.oE[answers[i]] : "None";
+        let correctText = q.oE[q.a];
+        
+        let qText = q.qE.replace(/\n/g, "<br>");
+        let tagHtml = !isAttempted ? `<span class="answer-tag tag-unattempted">Unattempted</span>` : 
+                      isCorrect ? `<span class="answer-tag tag-correct">Correct (+1.0)</span>` : 
+                      `<span class="answer-tag tag-wrong">Incorrect (-0.33)</span>`;
+                      
+        let explanationText = q.exp || `The correct answer is ${correctText}.`;
+        
+        let itemHtml = `
+            <div class="review-item ${cssClass}">
+                <strong style="font-size: 1.1rem; color: #fff;">Q${i+1}: ${qText}</strong><br>
+                ${tagHtml}
+                <div style="margin-top: 15px; font-size: 0.95rem; display: grid; gap: 8px;">
+                    <div><span style="color: var(--text-secondary)">Your Answer:</span> <span style="color: ${!isAttempted ? '#9e9e9e' : isCorrect ? 'var(--color-answered)' : 'var(--color-not-answered)'}">${chosenText}</span></div>
+                    <div><span style="color: var(--text-secondary)">Correct Answer:</span> <span style="color: var(--color-answered); font-weight: bold;">${correctText}</span></div>
+                </div>
+                <div class="explanation-box">
+                    <strong style="color: var(--primary-cyan);">Explanation:</strong><br>
+                    ${explanationText}
+                </div>
+            </div>
+        `;
+        
+        if (!isAttempted) htmlUnattempted += itemHtml;
+        else if (isCorrect) htmlCorrect += itemHtml;
+        else htmlWrong += itemHtml;
+    });
+    
+    // Inject Content
+    document.getElementById('review-content-correct').innerHTML = htmlCorrect || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>No correct answers recorded in this session.</div>";
+    document.getElementById('review-content-wrong').innerHTML = htmlWrong || "<div style='text-align:center; padding: 30px; color: var(--color-answered); font-weight: bold;'>Amazing job! You had no incorrect answers!</div>";
+    document.getElementById('review-content-unattempted').innerHTML = htmlUnattempted || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>You attempted every single question. Great effort!</div>";
+    
+    // Setup Tab counts
+    document.getElementById('tab-count-correct').innerText = document.getElementById('res-correct').innerText;
+    document.getElementById('tab-count-wrong').innerText = document.getElementById('res-wrong').innerText;
+    document.getElementById('tab-count-unattempted').innerText = document.getElementById('res-unattempted').innerText;
+    
+    // Display Section
+    document.getElementById('post-exam-actions').style.display = 'none';
+    document.getElementById('detailed-review-section').style.display = 'block';
+    
+    // Default to the first tab that has data
+    if (htmlWrong) switchTab('wrong');
+    else if (htmlCorrect) switchTab('correct');
+    else switchTab('unattempted');
+}
+
+function switchTab(tabId) {
+    // Reset buttons and content visibility
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Activate chosen tab
+    document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+    document.getElementById(`review-content-${tabId}`).classList.add('active');
+}
+</script>
+</body>
+</html>
